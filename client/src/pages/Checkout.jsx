@@ -191,7 +191,7 @@ const Checkout = () => {
         toast.dismiss(gatewayToastId);
 
         const options = {
-          key: "rzp_test_T5NEmNwILnfzHd",
+          key: "rzp_test_U6IisSfzolOTm4",
           amount: orderData.amount,
           currency: orderData.currency,
           name: "AVG Mart",
