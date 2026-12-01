@@ -7,9 +7,12 @@ import { pool } from "../config/db.js";
 
 dotenv.config();
 
+const razorpayKeyId = process.env.RAZORPAY_KEY_ID?.replace(/['"]/g, "").trim();
+const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET?.replace(/['"]/g, "").trim();
+
 const razorpayInstance = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
+  key_id: razorpayKeyId,
+  key_secret: razorpayKeySecret,
 });
 
 const transporter = nodemailer.createTransport({
@@ -142,26 +145,48 @@ const createShypfyShipment = async ({ orderId, addressObj, userDetails, cartItem
 
 export const createRazorpayOrder = async (req, res) => {
   try {
-    let { amount } = req.body;
-    if (amount) {
-      const sanitizedAmount = String(amount).replace(/[^\d.]/g, '');
-      amount = parseFloat(sanitizedAmount);
+    if (!razorpayKeyId || !razorpayKeySecret) {
+      console.error("Razorpay Config Error: RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET is missing in .env");
+      return res.status(500).json({
+        message: "Payment gateway credentials are not configured on the server.",
+      });
     }
-    if (!amount || isNaN(amount) || amount <= 0) {
-      return res.status(400).json({ message: "Invalid numerical amount structure received." });
+
+    let rawAmount = req.body?.amount;
+    if (typeof rawAmount === "string") {
+      rawAmount = rawAmount.replace(/[^\d.]/g, "");
+    }
+    const numericAmount = Number(rawAmount);
+
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({
+        message: "Invalid order amount. Please return to cart and try again.",
+      });
+    }
+
+    const amountInPaise = Math.round(numericAmount * 100);
+    if (amountInPaise < 100) {
+      return res.status(400).json({
+        message: "Minimum order amount must be at least ₹1.00.",
+      });
     }
 
     const options = {
-      amount: Math.round(amount * 100),
+      amount: amountInPaise,
       currency: "INR",
-      receipt: `receipt_rcpt_${Date.now()}`,
+      receipt: `receipt_${Date.now()}`,
     };
 
     const order = await razorpayInstance.orders.create(options);
     return res.status(200).json(order);
   } catch (error) {
     console.error("Razorpay Order Generation Error:", error);
-    return res.status(500).json({ message: "Failed generating gateway asset tracking routes." });
+    return res.status(500).json({
+      message:
+        error?.error?.description ||
+        error?.message ||
+        "Failed generating gateway asset tracking routes.",
+    });
   }
 };
 

@@ -50,17 +50,51 @@ const INDIA_LOCATION_DATA = {
   "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
 }
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true)
+      return
+    }
+
+    const existingScript = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    )
+    if (existingScript) {
+      existingScript.addEventListener('load', () => resolve(true), { once: true })
+      existingScript.addEventListener('error', () => resolve(false), { once: true })
+      return
+    }
+
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.async = true
+    script.onload = () => resolve(true)
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
+
 const Checkout = () => {
   const location = useLocation()
   const navigate = useNavigate()
-  const token = localStorage.getItem("token")
-  const orderAmount = location.state?.subtotal || 0
+  const token = localStorage.getItem('token')
+
+  const stateSubtotal = Number(location.state?.subtotal)
+  const storedSubtotal = Number(sessionStorage.getItem('checkout_subtotal'))
+  const orderAmount =
+    Number.isFinite(stateSubtotal) && stateSubtotal > 0
+      ? stateSubtotal
+      : Number.isFinite(storedSubtotal) && storedSubtotal > 0
+      ? storedSubtotal
+      : 0
 
   const [userProfile, setUserProfile] = useState({ name: '', email: '' })
   const [addresses, setAddresses] = useState([])
   const [selectedAddressId, setSelectedAddressId] = useState(null)
   const [paymentMethod, setPaymentMethod] = useState('online') // 'online' or 'cod'
   const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [isProcessingRedirect, setIsProcessingRedirect] = useState(false)
 
   const [showAddForm, setShowAddForm] = useState(false)
@@ -69,8 +103,14 @@ const Checkout = () => {
   })
 
   useEffect(() => {
+    if (Number.isFinite(stateSubtotal) && stateSubtotal > 0) {
+      sessionStorage.setItem('checkout_subtotal', String(stateSubtotal))
+    }
+  }, [stateSubtotal])
+
+  useEffect(() => {
     if (!token) {
-      toast.error("Please log in to continue to checkout.")
+      toast.error('Please log in to continue to checkout.')
       navigate('/login')
       return
     }
@@ -78,7 +118,7 @@ const Checkout = () => {
     const loadCheckoutCoreData = async () => {
       try {
         const response = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/auth/profile`, {
-          headers: { "Authorization": `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${token}` }
         })
         if (response.ok) {
           const data = await response.json()
@@ -88,11 +128,11 @@ const Checkout = () => {
             setSelectedAddressId(data.addresses[0].id)
           }
         } else {
-          toast.error("Failed to load checkout settings.")
+          toast.error('Failed to load checkout settings.')
         }
       } catch (err) {
-        console.error("Failed loading user profile:", err)
-        toast.error("Network problem loading profile information.")
+        console.error('Failed loading user profile:', err)
+        toast.error('Network problem loading profile information.')
       } finally {
         setIsLoading(false)
       }
@@ -103,18 +143,18 @@ const Checkout = () => {
   const handleAddNewAddress = async (e) => {
     e.preventDefault()
     if (!addressForm.tag || !addressForm.phone || !addressForm.streetName || !addressForm.city || !addressForm.state || !addressForm.district || !addressForm.pincode) {
-      toast.error("Please fill all mandatory address fields.")
+      toast.error('Please fill all mandatory address fields.')
       return
     }
 
-    const addressToastId = toast.loading("Saving new address details...")
+    const addressToastId = toast.loading('Saving new address details...')
 
     try {
       const response = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/auth/profile/address`, {
-        method: "POST",
+        method: 'POST',
         headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify(addressForm)
       })
@@ -124,155 +164,186 @@ const Checkout = () => {
         setSelectedAddressId(addedAddress.id)
         setShowAddForm(false)
         setAddressForm({ tag: 'Home', phone: '', streetName: '', landmark: '', city: '', state: '', district: '', pincode: '' })
-        toast.success("Address saved to profile!", { id: addressToastId })
+        toast.success('Address saved to profile!', { id: addressToastId })
       } else {
-        toast.error("Could not save address. Check input fields.", { id: addressToastId })
+        toast.error('Could not save address. Check input fields.', { id: addressToastId })
       }
     } catch (err) {
-      console.error("Error creating address:", err)
-      toast.error("Network error. Address creation failed.", { id: addressToastId })
+      console.error('Error creating address:', err)
+      toast.error('Network error. Address creation failed.', { id: addressToastId })
     }
   }
 
-  // Master Submission Handler for both Online and COD
   const handlePlaceOrder = async () => {
+    if (isSubmitting) return
+
     if (!selectedAddressId) {
-      toast.error("Please select or add a delivery address to proceed.")
-      return;
+      toast.error('Please select or add a delivery address to proceed.')
+      return
+    }
+
+    const numericOrderAmount = Number(orderAmount)
+    if (!Number.isFinite(numericOrderAmount) || numericOrderAmount <= 0) {
+      toast.error('Invalid order amount. Please return to Cart and try again.')
+      return
     }
 
     if (paymentMethod === 'cod') {
-      const codToastId = toast.loading("Placing Cash on Delivery order...")
+      setIsSubmitting(true)
+      const codToastId = toast.loading('Placing Cash on Delivery order...')
       try {
         const res = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/auth/payment/cod`, {
-          method: "POST",
+          method: 'POST',
           headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
           },
           body: JSON.stringify({
             address_id: selectedAddressId,
-            amount: orderAmount
+            amount: numericOrderAmount
           })
-        });
+        })
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}))
 
         if (res.ok) {
-          toast.success("Order placed successfully via COD!", { id: codToastId, duration: 3000 });
-          setIsProcessingRedirect(true);
+          sessionStorage.removeItem('checkout_subtotal')
+          toast.success('Order placed successfully via COD!', { id: codToastId, duration: 3000 })
+          setIsProcessingRedirect(true)
           setTimeout(() => {
-            navigate("/orders");
-          }, 1200);
+            navigate('/orders')
+          }, 1200)
         } else {
-          toast.error(data.message || "Failed to place COD order.", { id: codToastId });
+          setIsSubmitting(false)
+          toast.error(data.message || 'Failed to place COD order.', { id: codToastId })
         }
       } catch (err) {
-        console.error("COD error:", err);
-        toast.error("Network error processing COD order.", { id: codToastId });
+        console.error('COD error:', err)
+        setIsSubmitting(false)
+        toast.error('Network error processing COD order.', { id: codToastId })
       }
     } else {
-      // ONLINE PAYMENT VIA RAZORPAY
-      const gatewayToastId = toast.loading("Initializing secure payment session...")
+      setIsSubmitting(true)
+      const gatewayToastId = toast.loading('Initializing secure payment session...')
 
       try {
+        const sdkLoaded = await loadRazorpayScript()
+        if (!sdkLoaded || !window.Razorpay) {
+          throw new Error('Razorpay payment gateway script could not be loaded.')
+        }
+
         const responseOrder = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/auth/payment/order`, {
-          method: "POST",
+          method: 'POST',
           headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ amount: orderAmount })
-        });
+          body: JSON.stringify({ amount: numericOrderAmount })
+        })
 
-        if (!responseOrder.ok) throw new Error("Could not instantiate transaction order.");
-        const orderData = await responseOrder.json();
+        const orderData = await responseOrder.json().catch(() => ({}))
 
-        toast.dismiss(gatewayToastId);
+        if (!responseOrder.ok || !orderData?.id) {
+          throw new Error(orderData?.message || 'Could not instantiate transaction order.')
+        }
+
+        toast.dismiss(gatewayToastId)
+
+        const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_live_U6eGxI3rNrccFw'
 
         const options = {
-          key: "rzp_test_U6IisSfzolOTm4",
+          key: razorpayKey,
           amount: orderData.amount,
-          currency: orderData.currency,
-          name: "AVG Mart",
-          description: `Order #${orderData.id ? orderData.id.slice(-8).toUpperCase() : 'CHECKOUT'}`,
-          image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200",
+          currency: orderData.currency || 'INR',
+          name: 'AVG Mart',
+          description: `Order #${String(orderData.id).slice(-8).toUpperCase()}`,
+          image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200',
           order_id: orderData.id,
           handler: async function (response) {
-            const verificationToastId = toast.loading("Verifying transaction...")
+            const verificationToastId = toast.loading('Verifying transaction...')
 
             try {
               const verifyRes = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/auth/payment/verify`, {
-                method: "POST",
+                method: 'POST',
                 headers: {
-                  "Content-Type": "application/json",
-                  "Authorization": `Bearer ${token}`
+                  'Content-Type': 'application/json',
+                  Authorization: `Bearer ${token}`
                 },
                 body: JSON.stringify({
                   razorpay_order_id: response.razorpay_order_id,
                   razorpay_payment_id: response.razorpay_payment_id,
                   razorpay_signature: response.razorpay_signature,
                   address_id: selectedAddressId,
-                  amount: orderAmount
+                  amount: numericOrderAmount
                 })
-              });
+              })
+
+              const verifyData = await verifyRes.json().catch(() => ({}))
 
               if (verifyRes.ok) {
-                toast.success("Payment successful! Redirecting to orders...", { id: verificationToastId, duration: 3000 });
-                setIsProcessingRedirect(true);
+                sessionStorage.removeItem('checkout_subtotal')
+                toast.success('Payment successful! Redirecting to orders...', { id: verificationToastId, duration: 3000 })
+                setIsProcessingRedirect(true)
                 setTimeout(() => {
-                  navigate("/orders");
-                }, 1200);
+                  navigate('/orders')
+                }, 1200)
               } else {
-                toast.error("Payment verification failed.", { id: verificationToastId });
+                setIsSubmitting(false)
+                toast.error(verifyData?.message || 'Payment verification failed.', { id: verificationToastId })
               }
             } catch (verifyErr) {
-              console.error("Verification processing error:", verifyErr);
-              toast.error("Network error verifying payment.", { id: verificationToastId })
+              console.error('Verification processing error:', verifyErr)
+              setIsSubmitting(false)
+              toast.error('Network error verifying payment.', { id: verificationToastId })
             }
           },
           prefill: {
-            name: userProfile.name,
-            email: userProfile.email,
+            name: userProfile.name || '',
+            email: userProfile.email || ''
           },
           notes: {
-            address_id: selectedAddressId
+            address_id: String(selectedAddressId)
           },
           theme: {
-            color: "#a5ce00",
-            backdrop_color: "#ffffff",
+            color: '#a5ce00',
+            backdrop_color: '#ffffff',
             hide_topbar: false
           },
           modal: {
             confirm_close: true,
             ondismiss: function () {
-              toast.error("Payment process cancelled.");
+              setIsSubmitting(false)
+              toast.error('Payment process cancelled.')
             }
           }
-        };
+        }
 
-        const rzp = new window.Razorpay(options);
-        rzp.open();
-
+        const rzp = new window.Razorpay(options)
+        rzp.on('payment.failed', function (resp) {
+          setIsSubmitting(false)
+          toast.error(resp?.error?.description || 'Payment failed. Please try again.')
+        })
+        rzp.open()
       } catch (error) {
-        console.error("Payment routing error:", error);
-        toast.error("Could not initialize the checkout gateway.", { id: gatewayToastId });
+        console.error('Payment routing error:', error)
+        setIsSubmitting(false)
+        toast.error(error.message || 'Could not initialize the checkout gateway.', { id: gatewayToastId })
       }
     }
-  };
+  }
 
   const calculateDefaultEstimatedArrival = () => {
     try {
-      const parsedDate = new Date();
-      parsedDate.setDate(parsedDate.getDate() + 6);
-      const targetDay = String(parsedDate.getDate()).padStart(2, '0');
-      const targetMonth = String(parsedDate.getMonth() + 1).padStart(2, '0');
-      const targetYear = parsedDate.getFullYear();
-      return `${targetDay}/${targetMonth}/${targetYear}`;
+      const parsedDate = new Date()
+      parsedDate.setDate(parsedDate.getDate() + 6)
+      const targetDay = String(parsedDate.getDate()).padStart(2, '0')
+      const targetMonth = String(parsedDate.getMonth() + 1).padStart(2, '0')
+      const targetYear = parsedDate.getFullYear()
+      return `${targetDay}/${targetMonth}/${targetYear}`
     } catch (e) {
-      return 'Within 6 Days';
+      return 'Within 6 Days'
     }
-  };
+  }
 
   if (isLoading) {
     return (
@@ -519,7 +590,6 @@ const Checkout = () => {
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {/* Online Payment Selection */}
                   <div
                     onClick={() => setPaymentMethod('online')}
                     className={`p-4 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${
@@ -535,7 +605,6 @@ const Checkout = () => {
                     </div>
                   </div>
 
-                  {/* COD Selection */}
                   <div
                     onClick={() => setPaymentMethod('cod')}
                     className={`p-4 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${
@@ -598,15 +667,16 @@ const Checkout = () => {
 
               <button
                 onClick={handlePlaceOrder}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#A5CE00] hover:bg-[#8DA800] text-white px-6 py-3.5 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
+                disabled={isSubmitting}
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#A5CE00] hover:bg-[#8DA800] disabled:opacity-60 text-white px-6 py-3.5 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
               >
                 {paymentMethod === 'cod' ? (
                   <>
-                    <Banknote className="w-4 h-4" /> Place COD Order
+                    <Banknote className="w-4 h-4" /> {isSubmitting ? 'Placing Order...' : 'Place COD Order'}
                   </>
                 ) : (
                   <>
-                    <CreditCard className="w-4 h-4" /> Pay & Place Order
+                    <CreditCard className="w-4 h-4" /> {isSubmitting ? 'Processing...' : 'Pay & Place Order'}
                   </>
                 )}
               </button>
