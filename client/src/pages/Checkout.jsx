@@ -249,7 +249,7 @@ const Checkout = () => {
 
         toast.dismiss(gatewayToastId)
 
-        const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_live_U6eGxI3rNrccFw'
+        const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_T5NEmNwILnfzHd'
 
         const options = {
           key: razorpayKey,

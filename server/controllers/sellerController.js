@@ -38,29 +38,62 @@ const generateReferralCode = async () => {
 export const registerSeller = async (req, res) => {
   try {
     const {
-      owner_name, email, password, phone, gst_number, pan_number,
-      store_name, store_description, pickup_address, city, state,
-      pincode, shipping_type, account_holder, bank_name, ifsc_code,
-      account_number, referral_code
+      owner_name,
+      email,
+      password,
+      phone,
+      gst_number,
+      pan_number,
+      store_name,
+      store_description,
+      pickup_address,
+      city,
+      state,
+      pincode,
+      shipping_type,
+      account_holder,
+      bank_name,
+      ifsc_code,
+      account_number,
+      referral_code,
     } = req.body;
+
+    const cleanPhone = String(phone || "").replace(/\D/g, "").slice(-10);
+    const cleanPincode = String(pincode || "").replace(/\D/g, "");
+    if (cleanPhone.length !== 10) {
+      return res.status(400).json({ message: "Enter a valid 10-digit phone number." });
+    }
+    if (cleanPincode.length !== 6) {
+      return res.status(400).json({ message: "Enter a valid 6-digit pickup pincode." });
+    }
 
     const existingSeller = await Seller.findByEmail(email);
     if (existingSeller) {
-      return res.status(400).json({ message: "Seller account already exists with this email." });
+      return res
+        .status(400)
+        .json({ message: "Seller account already exists with this email." });
     }
 
     if (pan_number) {
-      const existingPan = await pool.query('SELECT id FROM sellers WHERE UPPER(pan_number) = UPPER($1)', [pan_number.trim()]);
+      const existingPan = await pool.query(
+        "SELECT id FROM sellers WHERE UPPER(pan_number) = UPPER($1)",
+        [pan_number.trim()]
+      );
       if (existingPan.rows.length > 0) {
-        return res.status(400).json({ message: "An account with this PAN number is already registered." });
+        return res
+          .status(400)
+          .json({ message: "An account with this PAN number is already registered." });
       }
     }
 
     let gstDocumentUrl = null;
 
     if (req.file) {
-      const fileKey = `sellers/gst-docs/${Date.now()}-${req.file.originalname.replace(/\s+/g, '_')}`;
-      
+      const fileKey = `sellers/gst-docs/${Date.now()}-${req.file.originalname.replace(
+        /\s+/g,
+        "_"
+      )}`;
+
       const uploadParams = {
         Bucket: BUCKET_NAME,
         Key: fileKey,
@@ -69,8 +102,8 @@ export const registerSeller = async (req, res) => {
       };
 
       await s3Client.send(new PutObjectCommand(uploadParams));
-      
-      const region = process.env.AWS_REGION || 'us-east-1';
+
+      const region = process.env.AWS_REGION || "us-east-1";
       gstDocumentUrl = `https://${BUCKET_NAME}.s3.${region}.amazonaws.com/${fileKey}`;
     }
 
@@ -78,30 +111,30 @@ export const registerSeller = async (req, res) => {
     const generatedReferralCode = await generateReferralCode();
 
     const newSeller = await Seller.create({
-      owner_name, 
-      email, 
-      password: hashedPassword, 
-      phone, 
-      gst_number: gst_number ? gst_number.trim() : null, 
+      owner_name,
+      email,
+      password: hashedPassword,
+      phone: cleanPhone,
+      gst_number: gst_number ? gst_number.trim() : null,
       gst_document: gstDocumentUrl,
       pan_number: pan_number.trim(),
-      store_name, 
-      store_description, 
-      pickup_address, 
-      city, 
-      state, 
-      pincode,
-      shipping_type, 
-      account_holder, 
-      bank_name, 
-      ifsc_code, 
+      store_name,
+      store_description,
+      pickup_address,
+      city,
+      state,
+      pincode: cleanPincode,
+      shipping_type,
+      account_holder,
+      bank_name,
+      ifsc_code,
       account_number,
-      referral_code: generatedReferralCode
+      referral_code: generatedReferralCode,
     });
 
-    if (referral_code && referral_code.trim() !== '') {
+    if (referral_code && referral_code.trim() !== "") {
       const referrerResult = await pool.query(
-        'SELECT id FROM sellers WHERE UPPER(referral_code) = UPPER($1)',
+        "SELECT id FROM sellers WHERE UPPER(referral_code) = UPPER($1)",
         [referral_code.trim()]
       );
 
@@ -109,7 +142,7 @@ export const registerSeller = async (req, res) => {
         const referrerId = referrerResult.rows[0].id;
         if (referrerId !== newSeller.id) {
           await pool.query(
-            'INSERT INTO seller_referrals (referrer_id, referred_id) VALUES ($1, $2)',
+            "INSERT INTO seller_referrals (referrer_id, referred_id) VALUES ($1, $2)",
             [referrerId, newSeller.id]
           );
         }
@@ -117,19 +150,21 @@ export const registerSeller = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: newSeller.id, role: 'seller' },
-      process.env.JWT_SECRET || 'secret',
-      { expiresIn: '7d' }
+      { id: newSeller.id, role: "seller" },
+      process.env.JWT_SECRET || "secret",
+      { expiresIn: "7d" }
     );
 
     res.status(201).json({
       message: "Merchant Account Created & Saved Successfully!",
       token,
-      user: { ...newSeller, role: 'seller' }
+      user: { ...newSeller, role: "seller" },
     });
   } catch (error) {
     console.error("Seller Registration Error:", error);
-    res.status(500).json({ message: error.message || "Server error during registration." });
+    res
+      .status(500)
+      .json({ message: error.message || "Server error during registration." });
   }
 };
 
@@ -754,5 +789,35 @@ export const deleteSellerAccount = async (req, res) => {
     });
   } finally {
     client.release();
+  }
+};
+// Admin: link a seller to the location name registered in Shypfy -> Settings -> Addresses.
+// PUT body: { "pickup_alias": "<exact Shypfy location name>", "return_alias": "<optional>" }
+export const updateSellerShypfyAlias = async (req, res) => {
+  try {
+    const sellerId = req.params.id;
+    const pickupAlias = String(req.body?.pickup_alias ?? "").trim();
+    const returnAlias = String(req.body?.return_alias ?? "").trim();
+
+    if (!pickupAlias) {
+      return res.status(400).json({ success: false, message: "pickup_alias is required." });
+    }
+
+    const { rows } = await pool.query(
+      `UPDATE sellers
+          SET shypfy_pickup_alias = $1,
+              shypfy_return_alias = $2
+        WHERE id::text = $3::text
+        RETURNING id, store_name, shypfy_pickup_alias, shypfy_return_alias`,
+      [pickupAlias, returnAlias || null, String(sellerId)]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Seller not found." });
+    }
+    return res.status(200).json({ success: true, seller: rows[0] });
+  } catch (error) {
+    console.error("Update Shypfy alias error:", error);
+    return res.status(500).json({ success: false, message: error.message });
   }
 };

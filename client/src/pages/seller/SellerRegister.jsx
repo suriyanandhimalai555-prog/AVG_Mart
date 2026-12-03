@@ -95,10 +95,13 @@ const SellerRegister = () => {
 
   const handleChange = (e) => {
     let { name, value } = e.target;
-    
+
     // Auto uppercase and restrict to alphanumeric for GST and PAN
     if (name === "gst_number" || name === "pan_number") {
       value = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    }
+    if (name === "pincode") {
+      value = value.replace(/\D/g, "").slice(0, 6);
     }
 
     setFormData({ ...formData, [name]: value });
@@ -140,6 +143,10 @@ const SellerRegister = () => {
         setErrorMessage("Please fill in all required account creation fields.");
         return false;
       }
+      if (formData.phone.replace(/\D/g, "").slice(-10).length !== 10) {
+        setErrorMessage("Enter a valid 10-digit phone number.");
+        return false;
+      }
     } else if (currentStep === 2) {
       if (!formData.pan_number || formData.pan_number.trim() === "") {
         setErrorMessage("Please enter your PAN number.");
@@ -161,6 +168,10 @@ const SellerRegister = () => {
     } else if (currentStep === 4) {
       if (!formData.pickup_address || !formData.city || !formData.state || !formData.pincode) {
         setErrorMessage("Please complete your pickup address details.");
+        return false;
+      }
+      if (!/^\d{6}$/.test(formData.pincode)) {
+        setErrorMessage("Pickup pincode must be exactly 6 digits.");
         return false;
       }
     } else if (currentStep === 5) {
@@ -223,7 +234,6 @@ const SellerRegister = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 flex items-center justify-center p-4 md:p-8 relative overflow-hidden select-none perspective-1000">
-      
       <div
         ref={cardRef}
         onMouseMove={handleMouseMove}
@@ -233,8 +243,10 @@ const SellerRegister = () => {
         }}
         className="w-full max-w-4xl bg-white border border-gray-200/80 rounded-3xl p-6 md:p-10 preserve-3d relative z-10 group transition-colors duration-300"
       >
-        <div 
-          style={{ background: `radial-gradient(circle 400px at ${glowX}% ${glowY}%, rgba(165, 206, 0, 0.12), transparent)` }}
+        <div
+          style={{
+            background: `radial-gradient(circle 400px at ${glowX}% ${glowY}%, rgba(165, 206, 0, 0.12), transparent)`,
+          }}
           className="absolute inset-0 pointer-events-none rounded-3xl transition-opacity duration-300 opacity-0 group-hover:opacity-100"
         />
 
@@ -244,10 +256,10 @@ const SellerRegister = () => {
             <img src={Logo} alt="AVG MART" className="w-full h-full object-contain" />
           </div>
           <h2 className="text-xl font-black uppercase tracking-tight text-gray-900">
-              AVG <span style={{ color: '#A5CE00' }}>MART</span>
-            </h2>
+            AVG <span style={{ color: "#A5CE00" }}>MART</span>
+          </h2>
           <h2 className="text-xl font-black uppercase tracking-wider text-[#0A224E]">
-            SELLER <span style={{ color: '#A5CE00' }}>ONBOARDING</span>
+            SELLER <span style={{ color: "#A5CE00" }}>ONBOARDING</span>
           </h2>
         </div>
 
@@ -255,9 +267,9 @@ const SellerRegister = () => {
         <div className="mb-10 translate-z-3d">
           <div className="relative w-full mb-6 px-2">
             <div className="absolute top-3 left-0 right-0 h-[2px] bg-gray-200 z-0" />
-            <div 
+            <div
               className="absolute top-3 left-0 h-[2px] transition-all duration-500 ease-out z-0"
-              style={{ width: `${progressPercentage}%`, backgroundColor: '#A5CE00' }}
+              style={{ width: `${progressPercentage}%`, backgroundColor: "#A5CE00" }}
             />
 
             <div className="relative z-10 flex justify-between items-start">
@@ -268,7 +280,7 @@ const SellerRegister = () => {
                 return (
                   <div key={step.id} className="flex flex-col items-center w-28 text-center group cursor-default">
                     <div
-                      style={isCompleted ? { backgroundColor: '#A5CE00', borderColor: '#A5CE00' } : {}}
+                      style={isCompleted ? { backgroundColor: "#A5CE00", borderColor: "#A5CE00" } : {}}
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-300 border ${
                         isCompleted
                           ? "text-[#0A224E]"
@@ -277,7 +289,11 @@ const SellerRegister = () => {
                           : "bg-gray-100 text-gray-400 border-gray-300"
                       }`}
                     >
-                      {isCompleted ? <FaCheck className="text-[10px]" /> : isActive ? <div className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: '#A5CE00' }} /> : null}
+                      {isCompleted ? (
+                        <FaCheck className="text-[10px]" />
+                      ) : isActive ? (
+                        <div className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: "#A5CE00" }} />
+                      ) : null}
                     </div>
 
                     <span
@@ -415,7 +431,8 @@ const SellerRegister = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  PAN Number <span className="text-rose-500">*</span> <span className="text-gray-400 font-normal lowercase">(10 chars)</span>
+                  PAN Number <span className="text-rose-500">*</span>{" "}
+                  <span className="text-gray-400 font-normal lowercase">(10 chars)</span>
                 </label>
                 <div className="relative flex items-center">
                   <FaCreditCard className="absolute left-4 text-gray-400 text-xs" />
@@ -452,7 +469,8 @@ const SellerRegister = () => {
 
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Upload GST Certificate <span className="text-gray-400 font-normal lowercase">(optional - PDF / Image)</span>
+                  Upload GST Certificate{" "}
+                  <span className="text-gray-400 font-normal lowercase">(optional - PDF / Image)</span>
                 </label>
                 <div className="relative flex items-center">
                   <FaFileUpload className="absolute left-4 text-gray-400 text-xs" />
@@ -675,13 +693,15 @@ const SellerRegister = () => {
                 <FaChevronLeft className="text-[10px]" />
                 <span>Back</span>
               </button>
-            ) : <div />}
+            ) : (
+              <div />
+            )}
 
             {currentStep < STEPS.length ? (
               <button
                 type="button"
                 onClick={handleNext}
-                style={{ backgroundColor: '#A5CE00' }}
+                style={{ backgroundColor: "#A5CE00" }}
                 className="px-8 py-3.5 text-[#0A224E] font-black text-xs uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-md hover:brightness-95 transition-all cursor-pointer active:scale-98"
               >
                 <span>Continue</span>
@@ -691,7 +711,7 @@ const SellerRegister = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                style={{ backgroundColor: '#A5CE00' }}
+                style={{ backgroundColor: "#A5CE00" }}
                 className="px-8 py-3.5 disabled:opacity-50 text-[#0A224E] font-black text-xs uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-md hover:brightness-95 transition-all cursor-pointer active:scale-98"
               >
                 {isSubmitting ? (
@@ -715,7 +735,6 @@ const SellerRegister = () => {
             </Link>
           </p>
         </div>
-
       </div>
     </div>
   );

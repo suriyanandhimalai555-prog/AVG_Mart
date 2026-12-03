@@ -27,19 +27,42 @@ const Seller = {
         reset_otp VARCHAR(10),
         otp_expiry TIMESTAMP,
         status VARCHAR(50) DEFAULT 'active',
+        shypfy_pickup_alias VARCHAR(255),
+        shypfy_return_alias VARCHAR(255),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `;
-    return await pool.query(query);
+    await pool.query(query);
+
+    // for databases created before these columns existed
+    await pool.query(`ALTER TABLE sellers ADD COLUMN IF NOT EXISTS shypfy_pickup_alias VARCHAR(255);`);
+    await pool.query(`ALTER TABLE sellers ADD COLUMN IF NOT EXISTS shypfy_return_alias VARCHAR(255);`);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS order_shipments (
+        id SERIAL PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        seller_id TEXT,
+        shipment_order_number TEXT NOT NULL,
+        pickup_alias TEXT,
+        tracking_id TEXT,
+        amount NUMERIC(12,2),
+        status TEXT NOT NULL DEFAULT 'pending',
+        error TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (order_id, shipment_order_number)
+      );
+    `);
   },
 
   findAll: async () => {
     const res = await pool.query(
-      `SELECT 
-        id, owner_name, email, phone, gst_number, gst_document, pan_number, 
-        store_name, store_description, pickup_address, city, state, 
-        pincode, shipping_type, account_holder, bank_name, ifsc_code, 
-        account_number, referral_code, status, created_at 
+      `SELECT
+        id, owner_name, email, phone, gst_number, gst_document, pan_number,
+        store_name, store_description, pickup_address,
+        city, state, pincode, shipping_type, account_holder, bank_name, ifsc_code,
+        account_number, referral_code, status, shypfy_pickup_alias, shypfy_return_alias, created_at
        FROM sellers ORDER BY created_at DESC`
     );
     return res.rows;
@@ -52,10 +75,11 @@ const Seller = {
 
   findById: async (id) => {
     const res = await pool.query(
-      `SELECT 
-        id, owner_name, email, phone, gst_number, gst_document, pan_number, 
-        store_name, store_description, pickup_address, city, state, 
-        pincode, shipping_type, account_holder, bank_name, ifsc_code, referral_code, status 
+      `SELECT
+        id, owner_name, email, phone, gst_number, gst_document, pan_number,
+        store_name, store_description, pickup_address,
+        city, state, pincode, shipping_type, account_holder, bank_name, ifsc_code,
+        referral_code, status, shypfy_pickup_alias, shypfy_return_alias
        FROM sellers WHERE id = $1`,
       [id]
     );
@@ -88,10 +112,10 @@ const Seller = {
     const res = await pool.query(
       `INSERT INTO sellers (
         owner_name, email, password, phone, gst_number, gst_document, pan_number,
-        store_name, store_description, pickup_address, city, state,
-        pincode, shipping_type, account_holder, bank_name, ifsc_code, account_number, referral_code
+        store_name, store_description, pickup_address,
+        city, state, pincode, shipping_type, account_holder, bank_name, ifsc_code, account_number, referral_code
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
-      RETURNING id, store_name, owner_name, email, referral_code, status`,
+      RETURNING id, store_name, owner_name, email, referral_code, pickup_address, city, state, pincode, status`,
       [
         owner_name,
         email,
