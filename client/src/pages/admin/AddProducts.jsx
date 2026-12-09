@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
-import { Plus, Edit2, Trash2, Eye, CheckCircle2, Clock, Store, ShieldCheck, Search, Star, Phone, MapPin, Layers, Package, LayoutGrid, List, AlertTriangle, X, Scale } from 'lucide-react'
+import { Plus, Edit2, Trash2, Eye, CheckCircle2, Clock, Store, ShieldCheck, Search, Star, Phone, MapPin, Layers, Package, LayoutGrid, List, AlertTriangle, X, Scale, Download } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { ConfirmDialog } from '../../components/Modal'
 import ProductFormModal from './ProductFormModal'
@@ -115,6 +115,7 @@ const AddProducts = () => {
   const [viewProduct, setViewProduct] = useState(null)
   const [toDelete, setToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const loadProducts = useCallback(async () => {
     setLoading(true)
@@ -340,6 +341,65 @@ const AddProducts = () => {
   const hasFilters = source !== 'all' || status !== 'all' || catFilter !== 'all' || query
   const outOfStock = products.filter((p) => Number(p.count ?? 0) <= 0).length
 
+  const exportExcel = async () => {
+    const list = hasFilters ? filtered : products
+    if (!list.length) return toast.error('No products to export.')
+
+    setExporting(true)
+    try {
+      const XLSX = await import('xlsx') // loads only when you click export
+
+      const rows = list.map((p) => {
+        const m = getSellerMeta(p)
+        const offer = Number(p.offer_price ?? p.offerPrice ?? 0)
+        const orig = Number(p.original_price ?? p.originalPrice ?? 0)
+        const grams = Number(p.weight_grams ?? p.weightGrams)
+        return {
+          'Product ID': p.id,
+          'Product Name': p.name || '',
+          'Category': p.category || '',
+          'Description': p.description || '',
+          'MRP (₹)': orig,
+          'Offer Price (₹)': offer,
+          'Discount %': orig > offer && orig > 0 ? Math.round(((orig - offer) / orig) * 100) : 0,
+          'Stock': Number(p.count ?? 0),
+          'Weight (g)': Number.isFinite(grams) ? grams : '',
+          'Unit': p.unit || '',
+          'Status': (p.is_approved ?? p.isApproved) ? 'Live' : 'Pending',
+          'Featured': (p.is_featured ?? p.isFeatured) ? 'Yes' : 'No',
+          'Added By': m.isSellerProduct ? 'Seller' : 'Admin',
+          'Store Name': m.storeName || '',
+          'Seller Name': m.isSellerProduct ? m.sellerName : '',
+          'Seller ID': m.sellerId ?? '',
+          'Seller Phone': m.sellerPhone || '',
+          'Seller Email': m.sellerEmail || '',
+          'Seller Address': m.sellerAddress || '',
+          'Image URL': p.images?.[0] || ''
+        }
+      })
+
+      const ws = XLSX.utils.json_to_sheet(rows)
+      ws['!cols'] = [
+        { wch: 11 }, { wch: 32 }, { wch: 16 }, { wch: 45 }, { wch: 10 }, { wch: 14 },
+        { wch: 11 }, { wch: 8 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 9 },
+        { wch: 10 }, { wch: 22 }, { wch: 20 }, { wch: 9 }, { wch: 15 }, { wch: 26 },
+        { wch: 40 }, { wch: 50 }
+      ]
+      ws['!autofilter'] = { ref: ws['!ref'] } // filter arrows on the header row
+
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Products')
+      const date = new Date().toISOString().slice(0, 10)
+      XLSX.writeFile(wb, `AVG-MART-products-${date}.xlsx`)
+      toast.success(`Exported ${rows.length} products.`)
+    } catch (err) {
+      console.error(err)
+      toast.error('Could not create the Excel file.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="min-h-screen space-y-6 text-slate-800">
       {/* hero */}
@@ -351,9 +411,19 @@ const AddProducts = () => {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">Catalog</p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Products</h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">Add new products, approve what sellers submit, and keep price, stock and weight up to date.</p>
-            <button onClick={openAdd} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-lime-400 px-5 py-3 text-sm font-extrabold text-slate-900 shadow-lg shadow-lime-400/20 hover:bg-lime-300 cursor-pointer">
-              <Plus className="h-4 w-4 stroke-[3]" /> Add product
-            </button>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button onClick={openAdd} className="inline-flex items-center gap-2 rounded-xl bg-lime-400 px-5 py-3 text-sm font-extrabold text-slate-900 shadow-lg shadow-lime-400/20 hover:bg-lime-300 cursor-pointer">
+                <Plus className="h-4 w-4 stroke-[3]" /> Add product
+              </button>
+              <button
+                onClick={exportExcel}
+                disabled={exporting || loading || products.length === 0}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-bold text-white ring-1 ring-white/20 backdrop-blur hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              >
+                <Download className={`h-4 w-4 ${exporting ? 'animate-bounce' : ''}`} />
+                {exporting ? 'Preparing...' : hasFilters ? `Export filtered (${filtered.length})` : 'Export Excel'}
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[460px] lg:grid-cols-2">
             {[

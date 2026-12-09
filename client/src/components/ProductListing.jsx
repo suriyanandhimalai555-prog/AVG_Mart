@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, PackageSearch, X } from 'lucide-react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { Search, SlidersHorizontal, PackageSearch, X } from 'lucide-react'
 import ProductCard from './ProductCard'
 import { getPrices, inStock } from '../utils/product'
 import { norm, productSub } from '../utils/catRoutes'
@@ -11,6 +11,9 @@ const BUCKETS = [
   { id: '1000', label: '₹1000 & above', test: (n) => n >= 1000 },
 ]
 const EMPTY = { bucket: null, stock: false, deals: false }
+const BATCH = 12 // products added each time you scroll near the bottom
+
+const SkeletonCard = () => <div className="h-72 animate-pulse rounded-2xl bg-white" />
 
 const Toggle = ({ label, count, on, onClick }) => (
   <button type="button" role="switch" aria-checked={on} onClick={onClick} className="flex w-full cursor-pointer items-center justify-between py-1.5 text-xs font-semibold text-gray-800">
@@ -56,12 +59,13 @@ const ProductListing = ({ products, loading, layout = 'sidebar', showSub = false
   const [search, setSearch] = useState(initialSearch)
   const [filters, setFilters] = useState(EMPTY)
   const [sortBy, setSortBy] = useState('featured')
-  const [page, setPage] = useState(1)
+  const [visible, setVisible] = useState(BATCH)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const sentinel = useRef(null)
   const [drawer, setDrawer] = useState(false)
-  const size = 25
 
   useEffect(() => { setSearch(initialSearch) }, [initialSearch])
-  useEffect(() => { setPage(1) }, [search, filters, sortBy, products.length])
+  useEffect(() => { setVisible(BATCH); setLoadingMore(false) }, [search, filters, sortBy, products.length])
 
   const list = useMemo(() => {
     const q = norm(search)
@@ -82,12 +86,25 @@ const ProductListing = ({ products, loading, layout = 'sidebar', showSub = false
       })
   }, [products, search, filters, sortBy])
 
-  const pages = Math.max(1, Math.ceil(list.length / size))
-  const current = Math.min(page, pages)
-  const slice = list.slice((current - 1) * size, current * size)
+  const slice = list.slice(0, visible)
+  const hasMore = visible < list.length
+
+  // infinite scroll: when the bottom marker comes near the screen, show the next batch
+  useEffect(() => {
+    const node = sentinel.current
+    if (loading || !hasMore || !node) return
+    let timer
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setLoadingMore(true)
+      timer = setTimeout(() => { setVisible((v) => v + BATCH); setLoadingMore(false) }, 350)
+    }, { rootMargin: '400px 0px' })
+    observer.observe(node)
+    return () => { observer.disconnect(); clearTimeout(timer) }
+  }, [loading, hasMore, visible])
+
   const active = (filters.bucket ? 1 : 0) + (filters.stock ? 1 : 0) + (filters.deals ? 1 : 0)
   const reset = () => { setSearch(''); setFilters(EMPTY); setSortBy('featured') }
-  const goto = (n) => { setPage(n); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const chips = layout === 'chips'
 
   const chip = (on) => `shrink-0 cursor-pointer rounded-xl border px-3 py-2 text-xs font-bold transition ${on ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'}`
@@ -137,7 +154,7 @@ const ProductListing = ({ products, loading, layout = 'sidebar', showSub = false
         </div>
 
         {loading ? (
-          <div className={grid}>{Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-72 animate-pulse rounded-2xl bg-white" />)}</div>
+          <div className={grid}>{Array.from({ length: 8 }).map((_, i) => <SkeletonCard key={i} />)}</div>
         ) : slice.length === 0 ? (
           <div className="rounded-3xl bg-white p-12 text-center">
             <PackageSearch className="mx-auto h-10 w-10 text-gray-300" />
@@ -149,11 +166,18 @@ const ProductListing = ({ products, loading, layout = 'sidebar', showSub = false
           <div className={grid}>{slice.map((p) => <ProductCard key={p.id} product={p} showSub={showSub} />)}</div>
         )}
 
-        {pages > 1 && (
-          <div className="flex items-center justify-between rounded-2xl bg-white px-3 py-2.5">
-            <button disabled={current === 1} onClick={() => goto(current - 1)} className="flex cursor-pointer items-center gap-1 rounded-xl bg-gray-100 px-3 py-2 text-xs font-bold disabled:opacity-40"><ChevronLeft className="h-4 w-4" /> Previous</button>
-            <span className="text-xs font-bold text-gray-600">Page {current} of {pages}</span>
-            <button disabled={current === pages} onClick={() => goto(current + 1)} className="flex cursor-pointer items-center gap-1 rounded-xl bg-gray-100 px-3 py-2 text-xs font-bold disabled:opacity-40">Next <ChevronRight className="h-4 w-4" /></button>
+        {!loading && hasMore && (
+          <>
+            {loadingMore && <div className={grid}>{Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}</div>}
+            <div ref={sentinel} className="h-8" aria-hidden="true" />
+          </>
+        )}
+
+        {!loading && !hasMore && list.length > BATCH && (
+          <div className="flex items-center justify-center gap-3 py-6 text-xs font-bold text-gray-400">
+            <span className="h-px w-12 bg-gray-300" />
+            You have seen all {list.length} products
+            <span className="h-px w-12 bg-gray-300" />
           </div>
         )}
       </div>
