@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { User, Mail, Lock, MapPin, Plus, Trash2, Save, Edit2, Phone, X, ShoppingBag, LogOut, ChevronRight, ShieldCheck, ArrowLeft, Navigation, AlertTriangle } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import PageHero from '../components/PageHero'
 import { toast } from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 import { EcommerceLoader } from '../components/EcommerceLoader'
@@ -392,8 +393,14 @@ const Profile = () => {
   return (
     <>
       <Navbar />
-      <div className="bg-gray-50 text-gray-900 min-h-screen py-6 px-4 md:px-8">
-        <div className="max-w-6xl mx-auto space-y-6">
+      <div className="bg-cream text-gray-900 min-h-screen pb-24 md:pb-12">
+        <PageHero crumb="My Account" title="Hi," highlight={userData.name || "there"} subtitle={userData.email}>
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl bg-accent text-3xl font-black text-primary shadow-[6px_6px_0_rgba(255,255,255,0.15)]">
+            {userData.name ? userData.name.charAt(0).toUpperCase() : <User className="h-8 w-8" />}
+          </div>
+        </PageHero>
+
+        <div className="relative -mt-14 max-w-6xl mx-auto space-y-6 px-4">
 
           {isLoading ? (
             <div className="relative min-h-[500px] border border-gray-100 rounded-2xl overflow-hidden bg-white">
@@ -405,29 +412,18 @@ const Profile = () => {
               {/* LEFT ACCOUNT SIDEBAR */}
               <div className={`lg:col-span-4 space-y-4 lg:block ${activeTab !== null ? 'hidden lg:block' : 'block'}`}>
                 
-                {/* USER PROFILE BRIEF CARD */}
-                <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-full bg-[#A5CE00] text-white flex items-center justify-center font-black text-xl shrink-0">
-                    {userData.name ? userData.name.charAt(0).toUpperCase() : <User className="w-6 h-6" />}
-                  </div>
-                  <div className="truncate">
-                    <h2 className="text-base font-extrabold text-gray-900 truncate">{userData.name || "Customer Account"}</h2>
-                    <p className="text-xs text-gray-400 truncate">{userData.email || "---"}</p>
-                  </div>
-                </div>
-
                 {/* NAVIGATION MENU LIST */}
-                <div className="bg-white border border-gray-100 rounded-2xl p-2 shadow-sm space-y-1">
+                <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-2 shadow-sm space-y-1">
                   <button
                     onClick={() => setActiveTab('profile')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       activeTab === 'profile'
-                        ? 'bg-gray-100 text-gray-900'
+                        ? 'bg-primary text-white shadow-lg shadow-primary/20'
                         : 'text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <User className="w-4 h-4 text-gray-500" />
+                      <User className="w-4 h-4 text-accent" />
                       <span>My Details</span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -437,12 +433,12 @@ const Profile = () => {
                     onClick={() => setActiveTab('addresses')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       activeTab === 'addresses'
-                        ? 'bg-gray-100 text-gray-900'
+                        ? 'bg-primary text-white shadow-lg shadow-primary/20'
                         : 'text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <MapPin className="w-4 h-4 text-gray-500" />
+                      <MapPin className="w-4 h-4 text-accent" />
                       <span>Saved Addresses</span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -452,12 +448,12 @@ const Profile = () => {
                     onClick={() => setActiveTab('password')}
                     className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       activeTab === 'password'
-                        ? 'bg-gray-100 text-gray-900'
+                        ? 'bg-primary text-white shadow-lg shadow-primary/20'
                         : 'text-gray-600 hover:bg-gray-50'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Lock className="w-4 h-4 text-gray-500" />
+                      <Lock className="w-4 h-4 text-accent" />
                       <span>Change Password</span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -509,10 +505,10 @@ const Profile = () => {
 
                 {/* 1. MY DETAILS PANEL */}
                 {activeTab === 'profile' && (
-                  <div className="bg-white border border-gray-100 rounded-2xl p-5 md:p-6 shadow-sm space-y-6">
+                  <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-5 md:p-6 shadow-sm space-y-6">
                     <div className="border-b border-gray-100 pb-3 flex items-center justify-between">
                       <h3 className="text-base font-black text-gray-900 uppercase tracking-tight">Account Details</h3>
-                      <span className="text-[10px] font-bold text-white px-2.5 py-0.5 rounded" style={{ backgroundColor: '#A5CE00' }}>
+                      <span className="text-[10px] font-bold text-primary px-2.5 py-0.5 rounded" style={{ backgroundColor: 'var(--color-accent)' }}>
                         Active Customer
                       </span>
                     </div>
@@ -540,7 +536,7 @@ const Profile = () => {
 
                 {/* 2. SAVED ADDRESSES PANEL */}
                 {activeTab === 'addresses' && (
-                  <div className="bg-white border border-gray-100 rounded-2xl p-5 md:p-6 shadow-sm space-y-6">
+                  <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-5 md:p-6 shadow-sm space-y-6">
                     <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                       <h3 className="text-base font-black text-gray-900 uppercase tracking-tight">Saved Addresses</h3>
                       <span className="text-xs font-bold text-gray-400">{addresses.length} saved</span>
@@ -554,7 +550,7 @@ const Profile = () => {
                           <div key={address.id} className="flex items-start justify-between bg-gray-50 border border-gray-200/80 p-4 rounded-xl gap-4 hover:border-gray-300 transition-colors">
                             <div className="space-y-1">
                               <div className="flex items-center gap-2">
-                                <span className="inline-block text-[9px] font-black uppercase tracking-wider text-white px-2 py-0.5 rounded" style={{ backgroundColor: '#A5CE00' }}>
+                                <span className="inline-block text-[9px] font-black uppercase tracking-wider text-primary px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--color-accent)' }}>
                                   {address.tag}
                                 </span>
                                 <span className="text-xs font-bold text-gray-600 flex items-center gap-1">
@@ -599,8 +595,8 @@ const Profile = () => {
                             type="button"
                             onClick={handleFetchLiveLocation}
                             disabled={isFetchingLocation}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg text-white transition-all cursor-pointer shadow-xs active:scale-95 disabled:opacity-50"
-                            style={{ backgroundColor: '#A5CE00' }}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg text-primary transition-all cursor-pointer shadow-sm active:scale-95 disabled:opacity-50"
+                            style={{ backgroundColor: 'var(--color-accent)' }}
                           >
                             <Navigation className={`w-3.5 h-3.5 ${isFetchingLocation ? 'animate-spin' : ''}`} />
                             <span>{isFetchingLocation ? "Locating..." : "Use Live Location"}</span>
@@ -620,7 +616,7 @@ const Profile = () => {
                           <input
                             type="text" required placeholder="Home / Work"
                             value={addressTag} onChange={(e) => setAddressTag(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                           />
                         </div>
 
@@ -629,7 +625,7 @@ const Profile = () => {
                           <input
                             type="tel" required placeholder="10-Digit Mobile" maxLength="12"
                             value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                           />
                         </div>
 
@@ -638,7 +634,7 @@ const Profile = () => {
                           <input
                             type="text" required placeholder="Flat, House No., Building, Street"
                             value={streetName} onChange={(e) => setStreetName(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                           />
                         </div>
 
@@ -647,7 +643,7 @@ const Profile = () => {
                           <input
                             type="text" placeholder="Near landmark (optional)"
                             value={landmark} onChange={(e) => setLandmark(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                           />
                         </div>
 
@@ -656,7 +652,7 @@ const Profile = () => {
                           <input
                             type="text" required placeholder="City"
                             value={city} onChange={(e) => setCity(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                           />
                         </div>
 
@@ -665,7 +661,7 @@ const Profile = () => {
                           <select
                             required value={selectedState}
                             onChange={(e) => { setSelectedState(e.target.value); setSelectedDistrict(""); }}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium cursor-pointer"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium cursor-pointer"
                           >
                             <option value="">Select State</option>
                             {Object.keys(INDIA_LOCATION_DATA).map((state) => (
@@ -679,7 +675,7 @@ const Profile = () => {
                           <select
                             required disabled={!selectedState} value={selectedDistrict}
                             onChange={(e) => setSelectedDistrict(e.target.value)}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium disabled:opacity-50 cursor-pointer"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium disabled:opacity-50 cursor-pointer"
                           >
                             <option value="">Select District</option>
                             {selectedState && INDIA_LOCATION_DATA[selectedState].map((district) => (
@@ -693,7 +689,7 @@ const Profile = () => {
                           <input
                             type="text" required maxLength="6" placeholder="6-Digit Pincode"
                             value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
-                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                            className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                           />
                         </div>
                       </div>
@@ -701,7 +697,7 @@ const Profile = () => {
                       <button
                         type="submit"
                         disabled={isSavingAddress}
-                        className="inline-flex items-center gap-2 bg-gray-900 hover:bg-black text-white px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 shadow-md"
+                        className="inline-flex items-center gap-2 bg-primary hover:opacity-90 text-white px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 shadow-md"
                       >
                         {isEditingAddress ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />} 
                         {isSavingAddress ? "Saving..." : isEditingAddress ? "Update Address" : "Save Address"}
@@ -712,7 +708,7 @@ const Profile = () => {
 
                 {/* 3. CHANGE PASSWORD PANEL */}
                 {activeTab === 'password' && (
-                  <div className="bg-white border border-gray-100 rounded-2xl p-5 md:p-6 shadow-sm space-y-6">
+                  <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-5 md:p-6 shadow-sm space-y-6">
                     <div className="border-b border-gray-100 pb-3">
                       <h3 className="text-base font-black text-gray-900 uppercase tracking-tight">Change Password</h3>
                     </div>
@@ -724,7 +720,7 @@ const Profile = () => {
                           type="password" required placeholder="••••••••"
                           value={passwordState.currentPassword}
                           onChange={(e) => setPasswordState({...passwordState, currentPassword: e.target.value})}
-                          className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                          className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                         />
                       </div>
 
@@ -734,7 +730,7 @@ const Profile = () => {
                           type="password" required placeholder="••••••••"
                           value={passwordState.newPassword}
                           onChange={(e) => setPasswordState({...passwordState, newPassword: e.target.value})}
-                          className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                          className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                         />
                       </div>
 
@@ -744,7 +740,7 @@ const Profile = () => {
                           type="password" required placeholder="••••••••"
                           value={passwordState.confirmPassword}
                           onChange={(e) => setPasswordState({...passwordState, confirmPassword: e.target.value})}
-                          className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
+                          className="w-full bg-gray-50 border border-gray-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 rounded-xl px-3.5 py-2.5 text-xs outline-none text-gray-900 font-medium"
                         />
                       </div>
 
@@ -752,7 +748,7 @@ const Profile = () => {
                         <button
                           type="submit"
                           disabled={isUpdatingPassword}
-                          className="inline-flex items-center gap-2 bg-[#A5CE00] hover:bg-[#8BA800] text-white px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer shadow-md disabled:opacity-50"
+                          className="inline-flex items-center gap-2 bg-accent hover:brightness-95 text-primary px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer shadow-md disabled:opacity-50"
                         >
                           <Save className="w-4 h-4" />
                           {isUpdatingPassword ? "Updating..." : "Save Password Changes"}

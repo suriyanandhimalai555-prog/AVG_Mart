@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-royal-main: #10367D;    /* Intense Royal Blue */
-  --color-royal-dark: #0A224E;    /* Deeper Navy tone */
-  --color-gray-canvas: #EBEBEB;   /* Clean Light Gray canvas */
-  --color-lime-accent: #A5CE00;   /* Electric Lime Green */
-} 
+  --color-primary: #0B2A5B;        /* dark blue */
+  --color-accent: #FF9933;         /* saffron */
+  --color-cream: #F7F8FB;          /* light */
+  --color-primary-light: #E3E9F4;
+  --color-primary-soft: #F1F4FA;
+}
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;

@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react'
-import { Search, Store, Mail, Phone, MapPin, Building2, CreditCard, ShieldCheck, RefreshCw, Eye, X, UserCheck } from 'lucide-react'
+import React, { useState, useEffect, useMemo } from 'react'
+import { Search, Store, Mail, Phone, MapPin, Building2, CreditCard, RefreshCw, Eye, UserCheck } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import Modal from '../../components/Modal'
+import Pagination, { usePagination } from '../../components/Pagination'
+
+const Row = ({ k, v, mono }) => <p className="flex justify-between gap-3 border-b border-slate-100 py-1.5 last:border-0"><span className="text-slate-500">{k}</span><span className={`text-right font-semibold text-slate-900 break-all ${mono ? 'font-mono' : ''}`}>{v || 'N/A'}</span></p>
+const Box = ({ icon: I, title, children }) => <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs"><h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"><I className="h-3.5 w-3.5 text-lime-600" />{title}</h4>{children}</div>
 
 const SellerList = () => {
   const [sellers, setSellers] = useState([])
@@ -9,310 +14,103 @@ const SellerList = () => {
   const [selectedSeller, setSelectedSeller] = useState(null)
 
   const fetchSellers = async () => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const token = localStorage.getItem('token');
-      const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000';
-
-      const response = await fetch(`${baseUrl}/api/seller/all`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server returned status ${response.status}: Route not found or unauthorized.`);
-      }
-
-      const data = await response.json();
-      setSellers(data.sellers || data || []);
+      const token = localStorage.getItem('token')
+      const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000'
+      const response = await fetch(`${baseUrl}/api/seller/all`, { method: 'GET', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })
+      if (!response.ok) throw new Error(`Server returned status ${response.status}: Route not found or unauthorized.`)
+      const data = await response.json()
+      setSellers(data.sellers || data || [])
     } catch (error) {
-      console.error('Error fetching sellers:', error);
-      toast.error('Network connection error while loading sellers.');
+      console.error('Error fetching sellers:', error)
+      toast.error('Network connection error while loading sellers.')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
+  useEffect(() => { fetchSellers() }, [])
 
-  useEffect(() => {
-    fetchSellers()
-  }, [])
-
-  const filteredSellers = sellers.filter((seller) => {
-    const query = searchQuery.toLowerCase()
-    return (
-      (seller.store_name && seller.store_name.toLowerCase().includes(query)) ||
-      (seller.owner_name && seller.owner_name.toLowerCase().includes(query)) ||
-      (seller.email && seller.email.toLowerCase().includes(query)) ||
-      (seller.city && seller.city.toLowerCase().includes(query)) ||
-      (seller.gst_number && seller.gst_number.toLowerCase().includes(query)) ||
-      (seller.referral_code && seller.referral_code.toLowerCase().includes(query)) ||
-      (seller.referred_by_name && seller.referred_by_name.toLowerCase().includes(query)) ||
-      (seller.referred_by_store && seller.referred_by_store.toLowerCase().includes(query)) ||
-      (seller.referred_by_code && seller.referred_by_code.toLowerCase().includes(query))
-    )
-  })
+  const filtered = useMemo(() => {
+    const q = searchQuery.toLowerCase()
+    return sellers.filter((s) => ['store_name', 'owner_name', 'email', 'city', 'gst_number', 'referral_code', 'referred_by_name', 'referred_by_store', 'referred_by_code'].some((k) => s[k] && String(s[k]).toLowerCase().includes(q)))
+  }, [sellers, searchQuery])
+  const pg = usePagination(filtered, { size: 10, resetOn: [searchQuery] })
+  const s = selectedSeller
 
   return (
-    <div className="bg-royal-dark text-white min-h-screen p-6 md:p-10 relative overflow-hidden rounded-2xl">
-      {/* Background Grids */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff02_1px,transparent_1px),linear-gradient(to_bottom,#ffffff02_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto relative z-10 space-y-8">
-        
-        {/* Header Block */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
-          <div>
-            <div className="inline-flex items-center gap-2 text-[10px] font-black tracking-[0.25em] uppercase bg-white/5 border border-white/10 px-3 py-1 rounded-full text-lime-accent mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-lime-accent" /> Merchant Ledger
-            </div>
-            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-wider text-white">
-              Registered <span className="text-lime-accent">Sellers</span> Directory
-            </h1>
-            <p className="text-xs text-white/50 mt-1">
-              Manage onboarded store partners, referral lineage, financial credentials, and fulfillment locations.
-            </p>
+    <div className="min-h-screen space-y-6 text-slate-800">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">People & Money</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Registered sellers</h1>
+            <p className="mt-2 text-sm text-slate-300">Store partners, referral lineage, tax and bank details, and pickup locations.</p>
           </div>
-
-          <button
-            onClick={fetchSellers}
-            className="self-start md:self-auto inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Sync Ledger
-          </button>
-        </div>
-
-        {/* Console & Search Controls */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-white/[0.02] border border-white/5 p-4 rounded-2xl backdrop-blur-md">
-          <div className="relative w-full md:w-96">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search store, owner, referrer, code, GST, city..."
-              className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-lime-accent transition-colors"
-            />
-          </div>
-
-          <div className="text-xs font-mono text-white/40">
-            Total Verified Merchants: <span className="text-lime-accent font-bold">[{filteredSellers.length}]</span>
+          <div className="grid grid-cols-2 gap-3 lg:w-80">
+            {[['Sellers', sellers.length, 'text-white'], ['Referred', sellers.filter((x) => x.referred_by_name || x.referred_by_code).length, 'text-lime-300']].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><p className={`text-2xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-slate-300">{l}</p></div>
+            ))}
           </div>
         </div>
+      </section>
 
-        {/* Main Sellers Table */}
-        {isLoading ? (
-          <div className="text-center text-xs font-mono tracking-widest text-lime-accent uppercase animate-pulse py-28 border border-white/5 rounded-2xl bg-white/[0.01]">
-            Accessing central seller data node...
-          </div>
-        ) : filteredSellers.length === 0 ? (
-          <div className="border border-dashed border-white/10 bg-white/[0.01] rounded-2xl p-16 text-center space-y-3">
-            <Store className="w-8 h-8 text-white/20 mx-auto" />
-            <h3 className="text-sm font-black uppercase text-white tracking-widest">No Merchants Located</h3>
-            <p className="text-xs text-white/40">No registered sellers matched your search criteria.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto border border-white/10 rounded-2xl bg-white/[0.02] backdrop-blur-md">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5 text-[10px] font-black uppercase tracking-widest text-white/60">
-                  <th className="p-4">Store & Owner</th>
-                  <th className="p-4">Contact Info</th>
-                  <th className="p-4">Referred By</th>
-                  <th className="p-4">Location</th>
-                  <th className="p-4">GST / PAN</th>
-                  <th className="p-4">Shipping Type</th>
-                  <th className="p-4 text-center">Action</th>
-                </tr>
+      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search store, owner, referrer, code, GST, city..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm placeholder:text-slate-400 focus:border-lime-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-200" />
+        </div>
+        <button onClick={fetchSellers} disabled={isLoading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"><RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh</button>
+      </section>
+
+      {isLoading ? (
+        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Loading sellers...</div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center"><Store className="mb-3 h-8 w-8 text-slate-300" /><p className="text-lg font-extrabold text-slate-900">No sellers found</p></div>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full min-w-[1000px] text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr><th className="px-5 py-3.5">Store & owner</th><th className="px-5 py-3.5">Contact</th><th className="px-5 py-3.5">Referred by</th><th className="px-5 py-3.5">Location</th><th className="px-5 py-3.5">GST / PAN</th><th className="px-5 py-3.5">Shipping</th><th className="px-5 py-3.5 text-center">View</th></tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs font-medium">
-                {filteredSellers.map((seller) => (
-                  <tr key={seller.id || seller.email} className="hover:bg-white/[0.03] transition-colors group">
-                    
-                    {/* Store & Owner Name */}
-                    <td className="p-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-lime-accent/10 border border-lime-accent/20 flex items-center justify-center text-lime-accent font-black uppercase shrink-0">
-                          {seller.store_name ? seller.store_name.charAt(0) : 'S'}
-                        </div>
-                        <div>
-                          <p className="font-bold text-white group-hover:text-lime-accent transition-colors">
-                            {seller.store_name || 'N/A'}
-                          </p>
-                          <p className="text-[10px] text-white/40 font-mono">Owner: {seller.owner_name}</p>
-                          {seller.referral_code && (
-                            <span className="inline-block mt-1 text-[9px] font-mono font-bold text-lime-accent/80 bg-lime-accent/5 border border-lime-accent/20 px-1.5 py-0.5 rounded">
-                              {seller.referral_code}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Email & Phone */}
-                    <td className="p-4 space-y-1">
-                      <div className="flex items-center gap-1.5 text-white/80">
-                        <Mail className="w-3 h-3 text-white/40 shrink-0" /> {seller.email}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-white/50 text-[11px]">
-                        <Phone className="w-3 h-3 text-white/30 shrink-0" /> {seller.phone || 'N/A'}
-                      </div>
-                    </td>
-
-                    {/* Referred By (Name + Code) */}
-                    <td className="p-4">
-                      {seller.referred_by_name || seller.referred_by_code ? (
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5 text-white font-bold">
-                            <UserCheck className="w-3.5 h-3.5 text-lime-accent shrink-0" />
-                            <span>{seller.referred_by_name || seller.referred_by_store}</span>
-                          </div>
-                          {seller.referred_by_store && seller.referred_by_name && (
-                            <p className="text-[10px] text-white/45 pl-5">{seller.referred_by_store}</p>
-                          )}
-                          {seller.referred_by_code && (
-                            <span className="inline-block ml-5 text-[10px] font-mono font-bold text-lime-accent bg-lime-accent/10 border border-lime-accent/20 px-2 py-0.5 rounded">
-                              {seller.referred_by_code}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-[11px] font-mono text-white/35">Direct / None</span>
-                      )}
-                    </td>
-
-                    {/* City & State */}
-                    <td className="p-4">
-                      <div className="flex items-center gap-1.5 text-white/80">
-                        <MapPin className="w-3 h-3 text-lime-accent shrink-0" />
-                        <span>{seller.city ? `${seller.city}, ${seller.state}` : 'N/A'}</span>
-                      </div>
-                      <p className="text-[10px] font-mono text-white/30 pl-4.5">{seller.pincode}</p>
-                    </td>
-
-                    {/* GST & PAN */}
-                    <td className="p-4 font-mono text-[11px]">
-                      <p className="text-white/80">GST: <span className="text-lime-accent">{seller.gst_number || 'N/A'}</span></p>
-                      <p className="text-white/40">PAN: {seller.pan_number || 'N/A'}</p>
-                    </td>
-
-                    {/* Shipping Method */}
-                    <td className="p-4">
-                      <span className="inline-block text-[9px] font-black uppercase tracking-wider bg-white/5 border border-white/10 px-2.5 py-1 rounded-md text-white/70">
-                        {seller.shipping_type || 'Standard'}
-                      </span>
-                    </td>
-
-                    {/* Inspect Detail Button */}
-                    <td className="p-4 text-center">
-                      <button
-                        onClick={() => setSelectedSeller(seller)}
-                        className="p-2 bg-white/5 hover:bg-lime-accent hover:text-royal-dark border border-white/10 rounded-xl transition-all cursor-pointer"
-                        title="View Full Credentials"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                    </td>
-
+              <tbody className="divide-y divide-slate-100">
+                {pg.items.map((x) => (
+                  <tr key={x.id || x.email} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime-100 font-extrabold uppercase text-lime-700">{x.store_name ? x.store_name.charAt(0) : 'S'}</span><div><p className="font-bold text-slate-900">{x.store_name || 'N/A'}</p><p className="text-xs text-slate-500">Owner: {x.owner_name}</p>{x.referral_code && <span className="mt-1 inline-block rounded bg-lime-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-lime-800 ring-1 ring-lime-200">{x.referral_code}</span>}</div></div></td>
+                    <td className="space-y-1 px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-slate-700"><Mail className="h-3 w-3 text-slate-400" />{x.email}</p><p className="flex items-center gap-1.5 text-slate-500"><Phone className="h-3 w-3 text-slate-400" />{x.phone || 'N/A'}</p></td>
+                    <td className="px-5 py-4 text-xs">{x.referred_by_name || x.referred_by_code ? <div className="space-y-0.5"><p className="flex items-center gap-1.5 font-bold text-slate-900"><UserCheck className="h-3.5 w-3.5 text-lime-600" />{x.referred_by_name || x.referred_by_store}</p>{x.referred_by_store && x.referred_by_name && <p className="pl-5 text-slate-500">{x.referred_by_store}</p>}{x.referred_by_code && <span className="ml-5 inline-block rounded bg-lime-50 px-2 py-0.5 font-mono text-[10px] font-bold text-lime-800 ring-1 ring-lime-200">{x.referred_by_code}</span>}</div> : <span className="text-slate-400">Direct / None</span>}</td>
+                    <td className="px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-slate-700"><MapPin className="h-3 w-3 text-lime-600" />{x.city ? `${x.city}, ${x.state}` : 'N/A'}</p><p className="pl-5 font-mono text-slate-400">{x.pincode}</p></td>
+                    <td className="px-5 py-4 font-mono text-xs"><p className="text-slate-800">GST: {x.gst_number || 'N/A'}</p><p className="text-slate-500">PAN: {x.pan_number || 'N/A'}</p></td>
+                    <td className="px-5 py-4"><span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase text-slate-700">{x.shipping_type || 'Standard'}</span></td>
+                    <td className="px-5 py-4 text-center"><button onClick={() => setSelectedSeller(x)} title="View full details" className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:border-lime-400 hover:bg-lime-400 hover:text-slate-900 cursor-pointer"><Eye className="h-4 w-4" /></button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-
-      </div>
-
-      {/* FULL SELLER CREDENTIALS MODAL */}
-      {selectedSeller && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-royal-dark border border-white/10 rounded-2xl max-w-2xl w-full p-6 space-y-6 relative max-h-[90vh] overflow-y-auto">
-            
-            <button
-              onClick={() => setSelectedSeller(null)}
-              className="absolute top-4 right-4 p-2 text-white/50 hover:text-white bg-white/5 rounded-xl border border-white/10 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="space-y-1">
-              <span className="text-[10px] font-black uppercase text-lime-accent tracking-widest">Merchant Audit View</span>
-              <h2 className="text-2xl font-black uppercase text-white">{selectedSeller.store_name}</h2>
-              <p className="text-xs text-white/50">{selectedSeller.store_description || 'No store bio provided.'}</p>
-            </div>
-
-            <hr className="border-white/10" />
-
-            {/* Referrer Info Banner */}
-            <div className="bg-lime-accent/5 border border-lime-accent/20 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-lime-accent shrink-0" />
-                <span className="text-white/60">Referred By:</span>
-                <span className="font-bold text-white">
-                  {selectedSeller.referred_by_name
-                    ? `${selectedSeller.referred_by_name}${selectedSeller.referred_by_store ? ` (${selectedSeller.referred_by_store})` : ''}`
-                    : 'Direct / No Referrer'}
-                </span>
-              </div>
-              {selectedSeller.referred_by_code && (
-                <span className="font-mono font-bold text-lime-accent bg-black/40 border border-lime-accent/30 px-2.5 py-1 rounded-lg self-start sm:self-auto">
-                  Code: {selectedSeller.referred_by_code}
-                </span>
-              )}
-            </div>
-
-            {/* Grid 1: Basic & Contact Info */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-2 bg-white/[0.02] p-4 rounded-xl border border-white/5">
-                <h4 className="font-black uppercase text-[10px] tracking-widest text-white/40 flex items-center gap-1.5">
-                  <Store className="w-3.5 h-3.5 text-lime-accent" /> Owner & Store Profile
-                </h4>
-                <p><strong className="text-white/50">Owner:</strong> {selectedSeller.owner_name}</p>
-                <p><strong className="text-white/50">Referral Code:</strong> <span className="font-mono text-lime-accent">{selectedSeller.referral_code || 'N/A'}</span></p>
-                <p><strong className="text-white/50">Email:</strong> {selectedSeller.email}</p>
-                <p><strong className="text-white/50">Phone:</strong> {selectedSeller.phone || 'N/A'}</p>
-                <p><strong className="text-white/50">Shipping:</strong> {selectedSeller.shipping_type}</p>
-              </div>
-
-              <div className="space-y-2 bg-white/[0.02] p-4 rounded-xl border border-white/5">
-                <h4 className="font-black uppercase text-[10px] tracking-widest text-white/40 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-lime-accent" /> Pickup Address Location
-                </h4>
-                <p><strong className="text-white/50">Address:</strong> {selectedSeller.pickup_address || 'N/A'}</p>
-                <p><strong className="text-white/50">City/State:</strong> {selectedSeller.city}, {selectedSeller.state}</p>
-                <p><strong className="text-white/50">Pincode:</strong> {selectedSeller.pincode}</p>
-              </div>
-            </div>
-
-            {/* Grid 2: Tax & Bank Credentials */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-2 bg-white/[0.02] p-4 rounded-xl border border-white/5 font-mono">
-                <h4 className="font-black uppercase text-[10px] tracking-widest text-white/40 flex items-center gap-1.5 font-sans">
-                  <Building2 className="w-3.5 h-3.5 text-lime-accent" /> Tax Identifiers
-                </h4>
-                <p><strong className="text-white/50 font-sans">GSTIN:</strong> {selectedSeller.gst_number || 'N/A'}</p>
-                <p><strong className="text-white/50 font-sans">PAN:</strong> {selectedSeller.pan_number || 'N/A'}</p>
-              </div>
-
-              <div className="space-y-2 bg-white/[0.02] p-4 rounded-xl border border-white/5 font-mono">
-                <h4 className="font-black uppercase text-[10px] tracking-widest text-white/40 flex items-center gap-1.5 font-sans">
-                  <CreditCard className="w-3.5 h-3.5 text-lime-accent" /> Bank Account Settlement
-                </h4>
-                <p><strong className="text-white/50 font-sans">Holder:</strong> {selectedSeller.account_holder || 'N/A'}</p>
-                <p><strong className="text-white/50 font-sans">Bank:</strong> {selectedSeller.bank_name || 'N/A'}</p>
-                <p><strong className="text-white/50 font-sans">Account No:</strong> {selectedSeller.account_number || 'N/A'}</p>
-                <p><strong className="text-white/50 font-sans">IFSC Code:</strong> {selectedSeller.ifsc_code || 'N/A'}</p>
-              </div>
-            </div>
-
-          </div>
-        </div>
+          <Pagination pg={pg} label="sellers" />
+        </>
       )}
 
+      <Modal open={!!s} onClose={() => setSelectedSeller(null)} size="lg" title={s?.store_name || 'Seller'} subtitle={s?.store_description || 'No store bio provided.'}>
+        {s && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-lime-200 bg-lime-50 p-4 text-xs">
+              <span className="flex items-center gap-2 text-slate-700"><UserCheck className="h-4 w-4 text-lime-600" />Referred by: <b className="text-slate-900">{s.referred_by_name ? `${s.referred_by_name}${s.referred_by_store ? ` (${s.referred_by_store})` : ''}` : 'Direct / No referrer'}</b></span>
+              {s.referred_by_code && <span className="rounded-lg bg-white px-2.5 py-1 font-mono font-bold text-lime-800 ring-1 ring-lime-300">Code: {s.referred_by_code}</span>}
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Box icon={Store} title="Owner & store"><Row k="Owner" v={s.owner_name} /><Row k="Referral code" v={s.referral_code} mono /><Row k="Email" v={s.email} /><Row k="Phone" v={s.phone} /><Row k="Shipping" v={s.shipping_type} /></Box>
+              <Box icon={MapPin} title="Pickup address"><Row k="Address" v={s.pickup_address} /><Row k="City / State" v={`${s.city || ''}, ${s.state || ''}`} /><Row k="Pincode" v={s.pincode} mono /></Box>
+              <Box icon={Building2} title="Tax identifiers"><Row k="GSTIN" v={s.gst_number} mono /><Row k="PAN" v={s.pan_number} mono /></Box>
+              <Box icon={CreditCard} title="Bank settlement"><Row k="Holder" v={s.account_holder} /><Row k="Bank" v={s.bank_name} /><Row k="Account no" v={s.account_number} mono /><Row k="IFSC" v={s.ifsc_code} mono /></Box>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }
-
 export default SellerList

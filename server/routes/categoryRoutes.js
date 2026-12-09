@@ -1,24 +1,29 @@
 import { Router } from 'express';
-import { 
-  createCategory, 
-  getAllCategories, 
-  updateCategory, 
-  deleteCategory 
+import {
+  createCategory,
+  getAllCategories,
+  getCategoryTree,
+  getCategoryByPath,
+  updateCategory,
+  deleteCategory,
+  seedStandardCategories,
 } from '../controllers/categoryController.js';
 import { uploadFiles } from '../middleware/upload.js';
+import { verifyToken } from '../middleware/authMiddleware.js';
+import { requireAdmin } from '../middleware/roles.js';
 
 const router = Router();
 
-// Fetch all categories
-router.get('/', getAllCategories);
+// Public: the store and the product form read the category list
+router.get('/', getAllCategories);                       // flat list (mains + subs)
+router.get('/tree', getCategoryTree);                    // nested: main -> subCategories
+router.get('/path/:main', getCategoryByPath);            // /api/categories/path/mens-fashion
+router.get('/path/:main/:sub', getCategoryByPath);       // /api/categories/path/mens-fashion/shirts
 
-// Create a new category with a single image upload
-router.post('/', uploadFiles.single('categoryImage'), createCategory);
-
-// Update an existing category by ID (handles image updates seamlessly)
-router.put('/:id', uploadFiles.single('categoryImage'), updateCategory);
-
-// Delete an existing category by ID
-router.delete('/:id', deleteCategory);
+// Admin only
+router.post('/seed-standard', verifyToken, requireAdmin, seedStandardCategories); // keep BEFORE '/:id'
+router.post('/', verifyToken, requireAdmin, uploadFiles.single('categoryImage'), createCategory);
+router.put('/:id', verifyToken, requireAdmin, uploadFiles.single('categoryImage'), updateCategory);
+router.delete('/:id', verifyToken, requireAdmin, deleteCategory);
 
 export default router;

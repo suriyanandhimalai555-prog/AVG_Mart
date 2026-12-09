@@ -1,382 +1,156 @@
-import React, { useState, useEffect } from 'react'
-import { User, Mail, Building2, MapPin, Key, Eye, EyeOff, Edit2, Plus, X, ArrowRight } from 'lucide-react'
+import React, { useState, useEffect, useMemo } from 'react'
+import { User, Mail, Building2, MapPin, Key, Edit2, Plus, ArrowRight, Search, Shield } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import Modal from '../../components/Modal'
+import Pagination, { usePagination } from '../../components/Pagination'
+
+const EMPTY = { name: '', email: '', branch: '', pincodes: '', password: '' }
+const input = 'w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-lime-500 focus:outline-none focus:ring-2 focus:ring-lime-200'
+
+const Field = ({ label, icon: I, children, top }) => (
+  <label className="block space-y-1.5">
+    <span className="text-xs font-semibold text-slate-700">{label} *</span>
+    <div className="relative"><I className={`pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400 ${top ? 'top-3.5' : 'top-1/2 -translate-y-1/2'}`} />{children}</div>
+  </label>
+)
 
 const BranchAdmin = () => {
-  // Master database state matrix for live connected backend nodes
   const [admins, setAdmins] = useState([])
   const [isLoadingRegistry, setIsLoadingRegistry] = useState(true)
-
-  // UI state orchestration variables
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [visiblePasswords, setVisiblePasswords] = useState({})
+  const [formData, setFormData] = useState(EMPTY)
+  const [query, setQuery] = useState('')
+  const token = localStorage.getItem('token')
+  const API = `${import.meta.env.VITE_APP_BASE_URL}/api/auth/admin/branch`
 
-  // Form core object properties
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    branch: '',
-    pincodes: '',
-    password: ''
-  })
-
-  const token = localStorage.getItem("token")
-
-  // --- FETCH ALL ACTIVE NODES FROM LIVE BACKEND ---
   const fetchBranchAdministrators = async () => {
     setIsLoadingRegistry(true)
     try {
-      const response = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/auth/admin/branch`, {
-        headers: { 
-          "Authorization": `Bearer ${token}` 
-        }
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setAdmins(data)
-      } else {
-        toast.error("Failed to query localized administrative cluster registries.")
-      }
+      const response = await fetch(API, { headers: { Authorization: `Bearer ${token}` } })
+      if (response.ok) setAdmins(await response.json())
+      else toast.error('Failed to load branch admins.')
     } catch (err) {
-      console.error("Network synchronization fault:", err)
-      toast.error("Telemetry connection error mapping backend databases.")
+      console.error(err)
+      toast.error('Connection error while loading branch admins.')
     } finally {
       setIsLoadingRegistry(false)
     }
   }
+  useEffect(() => { fetchBranchAdministrators() }, [])
 
-  useEffect(() => {
-    fetchBranchAdministrators()
-  }, [])
+  const handleInputChange = (e) => { const { name, value } = e.target; setFormData((p) => ({ ...p, [name]: value })) }
+  const openCreate = () => { setFormData(EMPTY); setEditingId(null); setIsModalOpen(true) }
+  const openEdit = (a) => { setFormData({ name: a.name, email: a.email, branch: a.branch, pincodes: a.pincodes, password: '' }); setEditingId(a.id); setIsModalOpen(true) }
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
-  }
-
-  const togglePasswordVisibility = (id) => {
-    setVisiblePasswords(prev => ({ ...prev, [id]: !prev[id] }))
-  }
-
-  const handleOpenCreateModal = () => {
-    setFormData({ name: '', email: '', branch: '', pincodes: '', password: '' })
-    setEditingId(null)
-    setIsModalOpen(true)
-  }
-
-  const handleOpenEditModal = (admin) => {
-    setFormData({
-      name: admin.name,
-      email: admin.email,
-      branch: admin.branch,
-      pincodes: admin.pincodes,
-      password: '' // Explicitly clear password field values when entering update configurations
-    })
-    setEditingId(admin.id)
-    setIsModalOpen(true)
-  }
-
-  // --- LIVE WRITE ENGINE: CREATE / MODIFY ENDPOINT CALLS ---
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setIsSubmitting(true)
-    
-    // Check if configuration parameters pass validation checks (Password is strictly optional during updates)
-    const isPasswordRequired = !editingId
-    if (!formData.name || !formData.email || !formData.branch || !formData.pincodes || (isPasswordRequired && !formData.password)) {
-      toast.error("Please fill in all mandatory profile configuration fields.")
-      setIsSubmitting(false)
-      return
+    if (!formData.name || !formData.email || !formData.branch || !formData.pincodes || (!editingId && !formData.password)) {
+      return toast.error('Please fill in all mandatory fields.')
     }
-
-    const toastId = toast.loading(
-      editingId 
-        ? "Reconfiguring core node matrices..." 
-        : "Registering administrative node & triggering mail distribution payload..."
-    )
-
+    setIsSubmitting(true)
+    const toastId = toast.loading(editingId ? 'Saving changes...' : 'Creating branch admin and emailing credentials...')
     try {
-      const url = editingId 
-        ? `${import.meta.env.VITE_APP_BASE_URL}/api/auth/admin/branch/${editingId}`
-        : `${import.meta.env.VITE_APP_BASE_URL}/api/auth/admin/branch`
-      
-      const method = editingId ? "PUT" : "POST"
-
-      // Strip password string block clean from update configurations entirely 
-      const requestBody = { ...formData }
-      if (editingId) {
-        delete requestBody.password
-      }
-
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify(requestBody)
+      const body = { ...formData }
+      if (editingId) delete body.password
+      const response = await fetch(editingId ? `${API}/${editingId}` : API, {
+        method: editingId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body)
       })
-
       const result = await response.json()
-
       if (response.ok) {
-        toast.success(
-          editingId 
-            ? "Node properties modified cleanly inside record registry." 
-            : "Admin profile compiled. Access credentials successfully dispatched via Nodemailer.", 
-          { id: toastId }
-        )
-        setIsModalOpen(false)
-        setFormData({ name: '', email: '', branch: '', pincodes: '', password: '' })
-        setEditingId(null)
-        
-        // Force sync table view state back with backend PostgreSQL changes
+        toast.success(editingId ? 'Branch admin updated.' : 'Branch admin created. Login details were emailed.', { id: toastId })
+        setIsModalOpen(false); setFormData(EMPTY); setEditingId(null)
         fetchBranchAdministrators()
       } else {
-        toast.error(result.message || "Failed processing custom validation rules.", { id: toastId })
+        toast.error(result.message || 'Validation failed.', { id: toastId })
       }
     } catch (err) {
-      console.error("Structural sync connection error caught:", err)
-      toast.error("Network communication failure executing state mutation.", { id: toastId })
+      console.error(err)
+      toast.error('Network error. Please try again.', { id: toastId })
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return q ? admins.filter((a) => [a.name, a.email, a.branch, a.pincodes, a.nodeId].some((v) => String(v || '').toLowerCase().includes(q))) : admins
+  }, [admins, query])
+  const pg = usePagination(filtered, { size: 10, resetOn: [query] })
+  const pinCount = admins.reduce((n, a) => n + String(a.pincodes || '').split(',').filter((x) => x.trim()).length, 0)
+
   return (
-    <div className="p-4 sm:p-6 lg:p-10 space-y-8 bg-royal-dark min-h-screen text-white relative overflow-hidden rounded-2xl">
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff01_1px,transparent_1px),linear-gradient(to_bottom,#ffffff01_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
-
-      {/* Control Title Block Layout Grid */}
-      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/5 pb-6">
-        <div className="text-left">
-          <h2 className="text-xl sm:text-2xl font-black uppercase tracking-wider text-white">Create <span className='text-lime-400'>Branch</span> Admin</h2>
-          <p className="text-xs text-white/50 font-medium mt-1">Configure structural logistics access, assign local fulfillment sectors, and track serviceable postal codes.</p>
-        </div>
-        <button 
-          onClick={handleOpenCreateModal}
-          className="inline-flex items-center gap-2 self-start sm:self-center text-[12px] font-bold font-black uppercase tracking-wider bg-lime-accent text-royal-dark hover:bg-white px-4 py-3 rounded-xl transition-all font-sans font-bold shadow-lg cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5 stroke-[3]" /> Add Branch Admin
-        </button>
-      </div>
-
-      {/* Master Node Data Registry Table */}
-      <div className="bg-gradient-to-b from-white/[0.03] to-transparent border border-white/5 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4 relative z-10 backdrop-blur-md">
-        <div className="text-left">
-          <h3 className="text-sm font-black tracking-wide uppercase text-white">Active Branch Admin</h3>
-          <p className="text-[11px] text-white/40 mt-0.5">Live routing terminal matrices containing systemic logistical coverage scopes inside PostgreSQL.</p>
-        </div>
-
-        {isLoadingRegistry ? (
-          <div className="text-center text-xs font-mono tracking-widest text-lime-accent uppercase animate-pulse py-20">
-            Parsing structural PostgreSQL cluster registries...
+    <div className="min-h-screen space-y-6 text-slate-800">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">People & Money</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Branch admins</h1>
+            <p className="mt-2 text-sm text-slate-300">Create branch logins, assign each a hub and the pincodes it serves.</p>
+            <button onClick={openCreate} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-lime-400 px-5 py-3 text-sm font-extrabold text-slate-900 shadow hover:bg-lime-300 cursor-pointer"><Plus className="h-4 w-4 stroke-[3]" /> Add branch admin</button>
           </div>
-        ) : admins.length === 0 ? (
-          <div className="text-center py-16 text-xs font-mono tracking-widest text-white/20 uppercase border border-dashed border-white/10 rounded-xl">
-            No active nodes mapped inside active administrative database storage modules
+          <div className="grid grid-cols-2 gap-3 lg:w-80">
+            {[['Branch admins', admins.length, 'text-white'], ['Pincodes covered', pinCount, 'text-lime-300']].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><p className={`text-2xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-slate-300">{l}</p></div>
+            ))}
           </div>
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-white/5 bg-royal-dark/40">
-            <table className="w-full text-left border-collapse min-w-[900px]">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/[0.02] text-[10px] font-black uppercase tracking-widest text-white/60">
-                  <th className="p-4 w-24">Node ID</th>
-                  <th className="p-4">Administrator Info</th>
-                  <th className="p-4">Operational Hub</th>
-                  <th className="p-4 max-w-xs">Coverage Pincodes</th>
-                  {/* <th className="p-4 w-44">Credentials Matrix</th> */}
-                  <th className="p-4 w-24 text-center">Action</th>
-                </tr>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, email, branch or pincode..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm placeholder:text-slate-400 focus:border-lime-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-200" />
+        </div>
+      </section>
+
+      {isLoadingRegistry ? (
+        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Loading branch admins...</div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center"><Shield className="mb-3 h-8 w-8 text-slate-300" /><p className="text-lg font-extrabold text-slate-900">{admins.length ? 'Nothing matches your search' : 'No branch admins yet'}</p></div>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full min-w-[800px] text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr><th className="px-5 py-3.5">ID</th><th className="px-5 py-3.5">Administrator</th><th className="px-5 py-3.5">Hub</th><th className="px-5 py-3.5">Coverage pincodes</th><th className="px-5 py-3.5 text-center">Action</th></tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs text-white/80 font-medium">
-                {admins.map((admin) => (
-                  <tr key={admin.id} className="hover:bg-white/[0.01] transition-colors">
-                    <td className="p-4 font-mono text-lime-accent font-bold whitespace-nowrap">{admin.nodeId || `BR-${admin.id}`}</td>
-                    <td className="p-4 space-y-0.5">
-                      <div className="font-bold text-white flex items-center gap-1.5">{admin.name}</div>
-                      <div className="text-[10px] text-white/40 font-mono">{admin.email}</div>
-                    </td>
-                    <td className="p-4 text-white/70 font-semibold">{admin.branch}</td>
-                    <td className="p-4 font-mono text-white/50 break-words max-w-xs text-[11px] leading-relaxed">
-                      {admin.pincodes}
-                    </td>
-                    {/* <td className="p-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2 bg-white/5 px-2.5 py-1.5 rounded-lg border border-white/5 w-fit">
-                        <span className="font-mono text-[11px] text-white/60">
-                          {visiblePasswords[admin.id] ? admin.password : "••••••••••••"}
-                        </span>
-                        <button 
-                          onClick={() => togglePasswordVisibility(admin.id)}
-                          className="text-white/40 hover:text-white transition-colors cursor-pointer ml-1"
-                        >
-                          {visiblePasswords[admin.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
-                    </td> */}
-                    <td className="p-4 text-center whitespace-nowrap">
-                      <button 
-                        onClick={() => handleOpenEditModal(admin)}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider bg-white/5 border border-white/10 hover:bg-lime-accent hover:text-royal-dark transition-all cursor-pointer font-bold"
-                      >
-                        <Edit2 className="w-3 h-3" /> <span>Edit</span>
-                      </button>
-                    </td>
+              <tbody className="divide-y divide-slate-100">
+                {pg.items.map((a) => (
+                  <tr key={a.id} className="hover:bg-slate-50/70">
+                    <td className="whitespace-nowrap px-5 py-4 font-mono text-xs font-bold text-lime-700">{a.nodeId || `BR-${a.id}`}</td>
+                    <td className="px-5 py-4"><p className="font-bold text-slate-900">{a.name}</p><p className="text-xs text-slate-500">{a.email}</p></td>
+                    <td className="px-5 py-4 font-semibold text-slate-700">{a.branch}</td>
+                    <td className="max-w-xs px-5 py-4"><div className="flex flex-wrap gap-1">{String(a.pincodes || '').split(',').filter((x) => x.trim()).slice(0, 6).map((p) => <span key={p} className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">{p.trim()}</span>)}{String(a.pincodes || '').split(',').filter((x) => x.trim()).length > 6 && <span className="text-[11px] font-semibold text-slate-500">+{String(a.pincodes).split(',').filter((x) => x.trim()).length - 6} more</span>}</div></td>
+                    <td className="px-5 py-4 text-center"><button onClick={() => openEdit(a)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-lime-400 hover:bg-lime-400 hover:text-slate-900 cursor-pointer"><Edit2 className="h-3 w-3" /> Edit</button></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-      </div>
-
-      {/* Interactive Modal Configuration Shell */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="bg-royal-dark border border-white/10 w-full max-w-xl rounded-3xl p-6 shadow-2xl relative space-y-6 animate-fadeIn">
-            
-            {/* Modal Control Header Panel */}
-            <div className="flex items-center justify-between border-b border-white/10 pb-4 text-left">
-              <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-lime-accent font-mono">System Node Interface</span>
-                <h3 className="text-base font-black uppercase tracking-wider text-white">
-                  {editingId ? `Modify Administrative Record` : "Register New Administrator Vector"}
-                </h3>
-              </div>
-              <button 
-                onClick={() => setIsModalOpen(false)} 
-                className="p-1.5 rounded-xl bg-white/5 border border-white/10 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Core Registry Processing Input Forms */}
-            <form onSubmit={handleSubmit} className="space-y-5 text-left">
-              
-              {/* Admin Name Input Vector */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/50 block">Branch Admin Name</label>
-                <div className="relative rounded-xl border border-white/10 bg-white/5 focus-within:border-lime-accent transition-all duration-300">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/30">
-                    <User className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    placeholder="e.g. Ramesh Kumar"
-                    className="w-full pl-10 pr-4 py-2.5 bg-transparent font-sans text-xs text-white placeholder-white/20 focus:outline-none font-medium"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Admin Email Input Vector */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/50 block">Email Address</label>
-                <div className="relative rounded-xl border border-white/10 bg-white/5 focus-within:border-lime-accent transition-all duration-300">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/30">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    placeholder="admin.hq@storefront.com"
-                    className="w-full pl-10 pr-4 py-2.5 bg-transparent font-mono text-xs text-white focus:outline-none placeholder-white/20"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Secure Password Input Vector - Rendered ONLY during profile creation */}
-              {!editingId && (
-                <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/50 block">Credential Gateway Password</label>
-                  <div className="relative rounded-xl border border-white/10 bg-white/5 focus-within:border-lime-accent transition-all duration-300">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/30">
-                      <Key className="w-4 h-4" />
-                    </div>
-                    <input
-                      type="text"
-                      name="password"
-                      value={formData.password}
-                      onChange={handleInputChange}
-                      placeholder="Enter access authentication password tokens"
-                      className="w-full pl-10 pr-4 py-2.5 bg-transparent font-mono text-xs text-white focus:outline-none placeholder-white/20"
-                      required
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Logistics Branch Office Input Vector */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/50 block">Assigned Delivery Branch</label>
-                <div className="relative rounded-xl border border-white/10 bg-white/5 focus-within:border-lime-accent transition-all duration-300">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-white/30">
-                    <Building2 className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    name="branch"
-                    value={formData.branch}
-                    onChange={handleInputChange}
-                    placeholder="e.g. South Bengaluru Hub"
-                    className="w-full pl-10 pr-4 py-2.5 bg-transparent font-sans text-xs text-white placeholder-white/20 focus:outline-none font-medium"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Serviceable Pincodes Input Matrix */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/50 block">Serviceable Coverage Pincodes</label>
-                <div className="relative rounded-xl border border-white/10 bg-white/5 focus-within:border-lime-accent transition-all duration-300">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 pt-3 flex items-start pointer-events-none text-white/30">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <textarea
-                    name="pincodes"
-                    rows="3"
-                    value={formData.pincodes}
-                    onChange={handleInputChange}
-                    placeholder="Enter postal codes separated by commas (e.g. 560001, 560011, 560078)"
-                    className="w-full pl-10 pr-4 py-2.5 bg-transparent font-mono text-xs text-white focus:outline-none placeholder-white/20 resize-none leading-relaxed"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Execution Action Bar Footer */}
-              <div className="flex justify-end pt-3 border-t border-white/10">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider bg-lime-accent text-royal-dark hover:bg-white transition-all font-bold shadow-md cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? (
-                    <span>Processing Database Hooks...</span>
-                  ) : (
-                    <>
-                      <span>{editingId ? "Save Node Changes" : "Commit Administrative Node"}</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </>
-                  )}
-                </button>
-              </div>
-
-            </form>
-          </div>
-        </div>
+          <Pagination pg={pg} label="branch admins" />
+        </>
       )}
+
+      <Modal open={isModalOpen} onClose={() => setIsModalOpen(false)} size="md" busy={isSubmitting}
+        title={editingId ? 'Edit branch admin' : 'New branch admin'} subtitle={editingId ? 'Password cannot be changed here.' : 'Login details are emailed to the admin.'}
+        footer={<>
+          <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
+          <button type="submit" form="branch-form" disabled={isSubmitting} className="inline-flex items-center gap-2 rounded-xl bg-lime-400 px-5 py-2.5 text-xs font-extrabold text-slate-900 hover:bg-lime-300 disabled:opacity-50 cursor-pointer">{isSubmitting ? 'Saving...' : editingId ? 'Save changes' : 'Create admin'} {!isSubmitting && <ArrowRight className="h-3.5 w-3.5" />}</button>
+        </>}>
+        <form id="branch-form" onSubmit={handleSubmit} className="space-y-4">
+          <Field label="Name" icon={User}><input name="name" value={formData.name} onChange={handleInputChange} placeholder="e.g. Ramesh Kumar" className={input} required /></Field>
+          <Field label="Email" icon={Mail}><input type="email" name="email" value={formData.email} onChange={handleInputChange} placeholder="branch@yourstore.com" className={input} required /></Field>
+          {!editingId && <Field label="Password" icon={Key}><input name="password" value={formData.password} onChange={handleInputChange} placeholder="Set a login password" className={`${input} font-mono`} required /></Field>}
+          <Field label="Assigned branch" icon={Building2}><input name="branch" value={formData.branch} onChange={handleInputChange} placeholder="e.g. South Bengaluru Hub" className={input} required /></Field>
+          <Field label="Serviceable pincodes" icon={MapPin} top><textarea name="pincodes" rows="3" value={formData.pincodes} onChange={handleInputChange} placeholder="Comma separated, e.g. 560001, 560011, 560078" className={`${input} resize-none font-mono`} required /></Field>
+        </form>
+      </Modal>
     </div>
   )
 }
-
 export default BranchAdmin

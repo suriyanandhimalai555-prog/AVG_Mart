@@ -10,41 +10,41 @@
 import axios from "axios";
 import { pool } from "../config/db.js";
 
-const SHYPFY_BASE = "https://app.shypfy.com";
-const HTTP_TIMEOUT_MS = 25000;
+export const SHYPFY_BASE = "https://app.shypfy.com";
+export const HTTP_TIMEOUT_MS = 25000;
 
 /* ------------------------------------------------------------------ */
 /* helpers                                                             */
 /* ------------------------------------------------------------------ */
-const clean = (v) => String(v ?? "").trim();
+export const clean = (v) => String(v ?? "").trim();
 
 // never returns null / undefined / "" (Shypfy crashes with PARTNER_API_EXCEPTION on null strings)
-const text = (v, fallback) => {
+export const text = (v, fallback) => {
   const s = clean(v);
   return s.length > 0 ? s : String(fallback);
 };
 
-const posInt = (v, fallback = 1) => {
+export const posInt = (v, fallback = 1) => {
   const n = Number(String(v ?? "").replace(/[^\d.-]/g, ""));
   return Number.isFinite(n) && n > 0 ? Math.max(1, Math.round(n)) : fallback;
 };
 
-const money = (v, fallback = 1) => {
+export const money = (v, fallback = 1) => {
   const n = Number(String(v ?? "").replace(/[^\d.-]/g, ""));
   return Number.isFinite(n) && n > 0 ? Math.max(1, Math.round(n * 100) / 100) : fallback;
 };
 
 const digits = (v) => String(v ?? "").replace(/\D/g, "");
-const phoneNumber = (v, fallback = 9999999999) => {
+export const phoneNumber = (v, fallback = 9999999999) => {
   const d = digits(v);
   return d.length >= 10 ? Number(d.slice(-10)) : fallback; // "+91 98765 43210" -> 9876543210
 };
-const pinNumber = (v, fallback = 560001) => {
+export const pinNumber = (v, fallback = 560001) => {
   const d = digits(v);
   return d.length >= 6 ? Number(d.slice(0, 6)) : fallback;
 };
 
-const errText = (err) => {
+export const errText = (err) => {
   const body = err?.response?.data ?? err?.message ?? err;
   try {
     return (typeof body === "string" ? body : JSON.stringify(body)).slice(0, 1500);
@@ -53,7 +53,7 @@ const errText = (err) => {
   }
 };
 
-const extractTracking = (data) =>
+export const extractTracking = (data) =>
   data?.tracking_id ||
   data?.awb_number ||
   data?.data?.tracking_id ||
@@ -74,8 +74,27 @@ export const SELLER_COLUMNS_SQL = `
   s.pincode     AS seller_pincode,
   s.gst_number  AS seller_gst_number,
   s.shypfy_pickup_alias,
-  s.shypfy_return_alias
+  s.shypfy_return_alias,
+  p.weight_grams AS product_weight_grams
 `;
+
+
+/* ------------------------------------------------------------------ */
+/* package weight                                                      */
+/* ------------------------------------------------------------------ */
+// Weight of a package = sum over its lines of (product weight WITH packing) x quantity.
+// A product without a weight uses SHYPFY_DEFAULT_WEIGHT_GRAMS (default 500 g) per unit.
+// Reads  item.product_weight_grams  (cart / order rows)  or  item.weight_grams  (return rows).
+export const packageWeightGrams = (items) => {
+  const fallback = posInt(process.env.SHYPFY_DEFAULT_WEIGHT_GRAMS, 500);
+  const list = Array.isArray(items) && items.length ? items : [{}];
+  const total = list.reduce((sum, it) => {
+    const unit = Number(it?.product_weight_grams ?? it?.weight_grams);
+    const perUnit = Number.isFinite(unit) && unit >= 1 ? Math.round(unit) : fallback;
+    return sum + perUnit * posInt(it?.quantity, 1);
+  }, 0);
+  return Math.max(1, total);
+};
 
 /* ------------------------------------------------------------------ */
 /* auth                                                                */
@@ -238,13 +257,14 @@ export const buildShypfyPayload = ({
     products_desc: productsDesc,
     payment_mode: isCod ? "COD" : "Prepaid",
     category_of_goods: "General",
+    return_reason: "NA", // listed as required in the Shypfy docs; a missing value may be what caused the null-trim 500
     total_amount: totalVal,
     tax_value: taxVal,
     taxable_amount: taxableVal,
     commodity_value: String(taxableVal),
     cod_amount: isCod ? totalVal : 0,
     quantity: totalQty,
-    weight: posInt(process.env.SHYPFY_DEFAULT_WEIGHT_GRAMS, 500),
+    weight: packageWeightGrams(safeItems),
     length: posInt(process.env.SHYPFY_DEFAULT_LENGTH_CM, 10),
     width: posInt(process.env.SHYPFY_DEFAULT_WIDTH_CM, 10),
     height: posInt(process.env.SHYPFY_DEFAULT_HEIGHT_CM, 10),
@@ -434,11 +454,14 @@ export const createShipmentsForOrder = async ({
 /* ------------------------------------------------------------------ */
 export const retryShipmentsForOrder = async (orderId) => {
   const { rows: orderRows } = await pool.query(
-    "SELECT id, user_id, address_id, total_price, payment_id FROM orders WHERE id::text = $1::text LIMIT 1;",
+    "SELECT id, user_id, address_id, total_price, payment_id, status FROM orders WHERE id::text = $1::text LIMIT 1;",
     [String(orderId)]
   );
   if (orderRows.length === 0) throw new Error("Order not found.");
   const order = orderRows[0];
+  if (String(order.status || "").toLowerCase().includes("cancel")) {
+    throw new Error("Order is cancelled - shipments cannot be created.");
+  }
 
   const { rows: addrRows } = await pool.query(
     "SELECT * FROM addresses WHERE id::text = $1::text LIMIT 1;",
@@ -512,4 +535,57 @@ export const cancelShipmentsForOrder = async (order) => {
       );
     }
   }
+};
+
+/* ------------------------------------------------------------------ */
+/* live tracking status of one package                                 */
+/* ------------------------------------------------------------------ */
+export const getTrackingStatus = async (trackingId) => {
+  try {
+    const resp = await axios.get(`${SHYPFY_BASE}/api/v1/track/${encodeURIComponent(trackingId)}`, {
+      timeout: HTTP_TIMEOUT_MS,
+    });
+    const d = resp.data;
+    const raw = d?.track?.status ?? d?.status ?? d?.data?.track?.status ?? d?.data?.status ?? null;
+    return { ok: true, raw: raw ? String(raw) : null };
+  } catch (err) {
+    return { ok: false, error: err.response?.data || err.message };
+  }
+};
+
+/* ------------------------------------------------------------------ */
+/* strict cancel: tells the caller which packages could NOT be cancelled */
+/* ------------------------------------------------------------------ */
+export const cancelCourierShipments = async (shipments) => {
+  const result = { cancelled: [], failed: [] };
+  const targets = shipments.filter((s) => s.tracking_id);
+  if (targets.length === 0) return result;
+
+  const token = await getShypfyAuthToken();
+  if (!token) {
+    result.failed = targets.map((t) => ({ tracking_id: t.tracking_id, error: "Shypfy auth failed" }));
+    return result;
+  }
+
+  for (const t of targets) {
+    try {
+      const resp = await axios.delete(`${SHYPFY_BASE}/api/v1/package/cancel`, {
+        params: { tracking_id: String(t.tracking_id) },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        timeout: HTTP_TIMEOUT_MS,
+      });
+      console.log("[Shypfy] cancelled", t.tracking_id, resp.data);
+      if (t.id) {
+        await pool.query(
+          "UPDATE order_shipments SET status = 'cancelled', updated_at = NOW() WHERE id = $1;",
+          [t.id]
+        );
+      }
+      result.cancelled.push(t.tracking_id);
+    } catch (err) {
+      console.error(`[Shypfy] cancel FAILED ${t.tracking_id}:`, err.response?.data || err.message);
+      result.failed.push({ tracking_id: t.tracking_id, error: errText(err) });
+    }
+  }
+  return result;
 };

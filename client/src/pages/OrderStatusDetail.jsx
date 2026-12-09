@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { PackageCheck, Truck, Loader2, ShieldCheck, ArrowLeft, ChevronRight, Copy, Check, ExternalLink, XCircle } from 'lucide-react'
+import { PackageCheck, Truck, Loader2, ShieldCheck, ArrowLeft, Copy, Check, ExternalLink, XCircle } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import PageHero from '../components/PageHero'
 import { EcommerceLoader } from '../components/EcommerceLoader'
 
 const OrderStatusDetail = () => {
@@ -133,8 +134,8 @@ const OrderStatusDetail = () => {
     return (
       <>
         <Navbar />
-        <div className="bg-gray-50 min-h-screen py-12 px-4 flex items-center justify-center">
-          <div className="bg-white border border-gray-100 rounded-2xl p-12 w-full max-w-md shadow-sm relative overflow-hidden min-h-[300px]">
+        <div className="bg-cream min-h-screen py-12 px-4 flex items-center justify-center">
+          <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-12 w-full max-w-md shadow-sm relative overflow-hidden min-h-[300px]">
             <EcommerceLoader message="Syncing Shypfy Live Courier Metrics..." />
           </div>
         </div>
@@ -148,7 +149,7 @@ const OrderStatusDetail = () => {
       <>
         <Navbar />
         <div className="bg-gray-50 text-gray-900 min-h-screen py-16 px-4 flex flex-col items-center justify-center">
-          <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center space-y-4 max-w-md shadow-sm w-full">
+          <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-8 text-center space-y-4 max-w-md shadow-sm w-full">
             <h3 className="text-base font-black uppercase text-rose-600">Order Not Found</h3>
             <p className="text-xs text-gray-400 font-medium">
               We could not locate tracking metrics for this order ID.
@@ -208,42 +209,33 @@ const OrderStatusDetail = () => {
   return (
     <>
       <Navbar />
-      <div className="bg-gray-50 text-gray-900 min-h-screen py-6 px-3 sm:px-6 md:px-8 font-sans">
-        <div className="max-w-2xl mx-auto space-y-4 sm:space-y-6">
+      <div className="bg-cream text-gray-900 min-h-screen pb-24 md:pb-12">
+        <PageHero crumb={`Order #${orderData.id}`} title="Track your" highlight="order" subtitle={`Estimated delivery: ${currentStepLevel === -1 ? 'Cancelled' : deliveryDisplayDeadline}`} width="max-w-2xl" />
 
-          {/* BREADCRUMB NAVIGATION */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 pb-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-400 overflow-hidden">
-              <span onClick={() => navigate('/')} className="hover:text-black cursor-pointer shrink-0">Home</span>
-              <ChevronRight className="w-3 h-3 shrink-0" />
-              <span onClick={() => navigate('/orders')} className="hover:text-black cursor-pointer shrink-0">Orders</span>
-              <ChevronRight className="w-3 h-3 shrink-0" />
-              <span className="text-gray-800 truncate max-w-[120px] sm:max-w-[180px]">#{orderData.id}</span>
-            </div>
+        <div className="relative -mt-16 max-w-2xl mx-auto space-y-4 sm:space-y-6 px-3 sm:px-4">
 
-            <button
-              onClick={() => navigate('/orders')}
-              className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 px-3 py-1.5 rounded-xl hover:bg-gray-100 transition-colors shadow-xs cursor-pointer w-fit"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Orders
-            </button>
-          </div>
+          <button
+            onClick={() => navigate('/orders')}
+            className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Orders
+          </button>
 
           {/* LIVE CARRIER & COURIER BANNER */}
           {trackingNumber && (
-            <div className="bg-gradient-to-r from-slate-900 to-gray-800 text-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
+            <div className="bg-primary text-white rounded-3xl p-4 sm:p-5 shadow-xl border border-white/15 space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-3 w-3">
-                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${currentStepLevel === -1 ? 'bg-rose-500' : 'bg-[#A5CE00]'}`}></span>
-                    <span className={`relative inline-flex rounded-full h-3 w-3 ${currentStepLevel === -1 ? 'bg-rose-500' : 'bg-[#A5CE00]'}`}></span>
+                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${currentStepLevel === -1 ? 'bg-rose-500' : 'bg-accent'}`}></span>
+                    <span className={`relative inline-flex rounded-full h-3 w-3 ${currentStepLevel === -1 ? 'bg-rose-500' : 'bg-accent'}`}></span>
                   </span>
-                  <span className={`text-xs font-extrabold tracking-wider uppercase ${currentStepLevel === -1 ? 'text-rose-400' : 'text-[#A5CE00]'}`}>
+                  <span className={`text-xs font-extrabold tracking-wider uppercase ${currentStepLevel === -1 ? 'text-rose-400' : 'text-accent'}`}>
                     {currentStepLevel === -1 ? 'Shipment Cancelled' : 'Live Logistics Telemetry'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded font-mono font-bold text-gray-300">
+                  <span className="text-[10px] bg-white/10 border border-white/10 px-2 py-0.5 rounded font-mono font-bold text-gray-300">
                     {vendorName}
                   </span>
                   <a
@@ -275,7 +267,7 @@ const OrderStatusDetail = () => {
 
                 <div className="sm:text-right">
                   <p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Estimated Delivery</p>
-                  <p className={`text-sm font-extrabold mt-0.5 ${currentStepLevel === -1 ? 'text-rose-400 line-through' : 'text-[#A5CE00]'}`}>
+                  <p className={`text-sm font-extrabold mt-0.5 ${currentStepLevel === -1 ? 'text-rose-400 line-through' : 'text-accent'}`}>
                     {currentStepLevel === -1 ? 'Cancelled' : deliveryDisplayDeadline}
                   </p>
                 </div>
@@ -284,7 +276,7 @@ const OrderStatusDetail = () => {
           )}
 
           {/* ORDER BRIEF INFO CARD */}
-          <div className="bg-white border border-gray-100 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div className="min-w-0 flex-1">
                 <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider block">Order Reference</span>
@@ -292,10 +284,10 @@ const OrderStatusDetail = () => {
               </div>
 
               <div className="text-left sm:text-right shrink-0">
-                <span className="text-[10px] font-black uppercase text-gray-400 tracking-wider block">Total Amount</span>
+                <span className="text-[10px] font-black font-semibold uppercase text-gray-400 block">Total Amount</span>
                 <span
-                  className="text-xs sm:text-sm font-black text-white px-2 py-0.5 rounded inline-block mt-0.5"
-                  style={{ backgroundColor: '#A5CE00' }}
+                  className="text-xs sm:text-sm font-black text-primary px-2 py-0.5 rounded inline-block mt-0.5"
+                  style={{ backgroundColor: 'var(--color-accent)' }}
                 >
                   {orderData.total || (orderData.totalPrice ? `₹${Number(orderData.totalPrice).toLocaleString('en-IN')}` : '₹0')}
                 </span>
@@ -336,7 +328,7 @@ const OrderStatusDetail = () => {
 
           {/* TIMELINE PROGRESS PANEL */}
           {currentStepLevel !== -1 && (
-            <div className="bg-white border border-gray-100 rounded-2xl p-4 sm:p-6 md:p-8 shadow-xs relative text-left">
+            <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-4 sm:p-6 md:p-8 shadow-sm relative text-left">
               <div className="space-y-8 sm:space-y-10 relative">
 
                 {/* TIMELINE BACKBONE LINE */}
@@ -346,7 +338,7 @@ const OrderStatusDetail = () => {
                 <div
                   className="absolute top-4 left-4 sm:left-5 w-1 z-0 transition-all duration-700 ease-in-out"
                   style={{
-                    backgroundColor: '#A5CE00',
+                    backgroundColor: 'var(--color-accent)',
                     height: currentStepLevel === 1 ? '0%' : currentStepLevel === 2 ? '50%' : '100%'
                   }}
                 />
@@ -360,17 +352,17 @@ const OrderStatusDetail = () => {
 
                       {/* STEP ICON CIRCLE */}
                       <div
-                        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-300 shadow-xs shrink-0 ${
+                        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border transition-all duration-300 shadow-sm shrink-0 ${
                           isActive
-                            ? 'bg-gray-900 text-white border-gray-900 scale-105'
+                            ? 'bg-primary text-white border-primary scale-110 ring-4 ring-accent/30'
                             : isCompleted
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : 'bg-gray-50 text-gray-300 border-gray-200'
                         }`}
                       >
-                        {step.level === 1 && <Loader2 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? 'animate-spin text-[#A5CE00]' : ''}`} />}
-                        {step.level === 2 && <Truck className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? 'text-[#A5CE00]' : ''}`} />}
-                        {step.level === 3 && <PackageCheck className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? 'text-[#A5CE00]' : ''}`} />}
+                        {step.level === 1 && <Loader2 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? 'animate-spin text-accent' : ''}`} />}
+                        {step.level === 2 && <Truck className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? 'text-accent' : ''}`} />}
+                        {step.level === 3 && <PackageCheck className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isActive ? 'text-accent' : ''}`} />}
                       </div>
 
                       {/* STEP CONTENT */}

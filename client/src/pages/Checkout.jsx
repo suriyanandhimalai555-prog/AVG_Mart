@@ -11,11 +11,11 @@ import {
   Calendar,
   CheckCircle2,
   Lock,
-  ChevronRight,
   X
 } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import PageHero from '../components/PageHero'
 import { toast } from 'react-hot-toast'
 import EcommerceLoader from '../components/EcommerceLoader'
 
@@ -97,6 +97,11 @@ const Checkout = () => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isProcessingRedirect, setIsProcessingRedirect] = useState(false)
 
+  // Courier charge per seller package (pickup PIN -> drop PIN), from Shypfy
+  const [shipQuote, setShipQuote] = useState(null)
+  const [shipLoading, setShipLoading] = useState(false)
+  const [shipError, setShipError] = useState('')
+
   const [showAddForm, setShowAddForm] = useState(false)
   const [addressForm, setAddressForm] = useState({
     tag: 'Home', phone: '', streetName: '', landmark: '', city: '', state: '', district: '', pincode: ''
@@ -107,6 +112,31 @@ const Checkout = () => {
       sessionStorage.setItem('checkout_subtotal', String(stateSubtotal))
     }
   }, [stateSubtotal])
+
+  useEffect(() => {
+    if (!token || !selectedAddressId) { setShipQuote(null); return }
+    let off = false
+    const run = async () => {
+      setShipLoading(true)
+      setShipError('')
+      try {
+        const res = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/auth/shipping/estimate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ address_id: selectedAddressId, payment_method: paymentMethod })
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error(data.message || 'Could not fetch shipping charges.')
+        if (!off) setShipQuote(data)
+      } catch (err) {
+        if (!off) { setShipQuote(null); setShipError(err.message) }
+      } finally {
+        if (!off) setShipLoading(false)
+      }
+    }
+    run()
+    return () => { off = true }
+  }, [token, selectedAddressId, paymentMethod])
 
   useEffect(() => {
     if (!token) {
@@ -305,7 +335,7 @@ const Checkout = () => {
             address_id: String(selectedAddressId)
           },
           theme: {
-            color: '#a5ce00',
+            color: '#0B2A5B',
             backdrop_color: '#ffffff',
             hide_topbar: false
           },
@@ -349,8 +379,8 @@ const Checkout = () => {
     return (
       <>
         <Navbar />
-        <div className="bg-gray-50 min-h-screen py-12 px-4 flex items-center justify-center">
-          <div className="bg-white border border-gray-100 rounded-2xl p-12 w-full max-w-md shadow-sm relative overflow-hidden min-h-[300px]">
+        <div className="bg-cream min-h-screen py-12 px-4 flex items-center justify-center">
+          <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-12 w-full max-w-md shadow-sm relative overflow-hidden min-h-[300px]">
             <EcommerceLoader message="Initializing Checkout..." />
           </div>
         </div>
@@ -362,7 +392,9 @@ const Checkout = () => {
   return (
     <>
       <Navbar />
-      <div className="bg-gray-50 text-gray-900 min-h-screen py-8 px-4 md:px-8 font-sans">
+      <div className="bg-cream text-gray-900 min-h-screen pb-24 md:pb-12">
+        <PageHero crumb="Checkout" title="Almost" highlight="there" subtitle="Choose an address and payment method." step={2} />
+
 
         {isProcessingRedirect && (
           <div className="fixed inset-0 z-50 bg-white/80 backdrop-blur-md flex items-center justify-center">
@@ -370,32 +402,21 @@ const Checkout = () => {
           </div>
         )}
 
-        <div className="max-w-6xl mx-auto space-y-6">
+        <div className="relative -mt-16 max-w-6xl mx-auto space-y-6 px-4">
 
-          <div className="flex items-center justify-between border-b border-gray-200 pb-4">
-            <div className="flex items-center gap-2 text-xs font-bold text-gray-400">
-              <span onClick={() => navigate('/')} className="hover:text-black cursor-pointer">Home</span>
-              <ChevronRight className="w-3 h-3" />
-              <span onClick={() => navigate('/cart')} className="hover:text-black cursor-pointer">Cart</span>
-              <ChevronRight className="w-3 h-3" />
-              <span className="text-gray-800">Checkout</span>
-            </div>
-
-            <button
-              onClick={() => navigate('/cart')}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-700 bg-white border border-gray-200 px-3.5 py-2 rounded-xl hover:bg-gray-100 transition-colors shadow-sm cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Cart</span>
-            </button>
-          </div>
+          <button
+            onClick={() => navigate('/cart')}
+            className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-primary shadow-lg"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Cart
+          </button>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-left">
 
             <div className="lg:col-span-7 space-y-5">
 
               {/* Profile Card */}
-              <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-3">
+              <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-5 shadow-sm space-y-3">
                 <h3 className="text-sm font-black uppercase tracking-tight text-gray-900 border-b border-gray-100 pb-2">
                   Account Details
                 </h3>
@@ -418,10 +439,10 @@ const Checkout = () => {
               </div>
 
               {/* Address Selection Card */}
-              <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4">
+              <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                   <div className="flex items-center gap-2 text-xs font-black uppercase tracking-tight text-gray-900">
-                    <MapPin className="w-4 h-4 text-emerald-600" /> Select Delivery Address
+                    <MapPin className="w-4 h-4 text-accent" /> Select Delivery Address
                   </div>
                   <button
                     onClick={() => setShowAddForm(!showAddForm)}
@@ -441,7 +462,7 @@ const Checkout = () => {
                           type="text" required value={addressForm.tag}
                           onChange={(e) => setAddressForm({ ...addressForm, tag: e.target.value })}
                           placeholder="Home / Work"
-                          className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
+                          className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -450,7 +471,7 @@ const Checkout = () => {
                           type="tel" required value={addressForm.phone}
                           onChange={(e) => setAddressForm({ ...addressForm, phone: e.target.value.replace(/\D/g, '') })}
                           placeholder="10-digit Mobile" maxLength="12"
-                          className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
+                          className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
                         />
                       </div>
                     </div>
@@ -461,7 +482,7 @@ const Checkout = () => {
                         type="text" required value={addressForm.streetName}
                         onChange={(e) => setAddressForm({ ...addressForm, streetName: e.target.value })}
                         placeholder="Flat, House No., Building, Street"
-                        className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
+                        className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
                       />
                     </div>
 
@@ -472,7 +493,7 @@ const Checkout = () => {
                           type="text" value={addressForm.landmark}
                           onChange={(e) => setAddressForm({ ...addressForm, landmark: e.target.value })}
                           placeholder="Near landmark (optional)"
-                          className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
+                          className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
                         />
                       </div>
 
@@ -482,7 +503,7 @@ const Checkout = () => {
                           type="text" required value={addressForm.city}
                           onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
                           placeholder="City"
-                          className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
+                          className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
                         />
                       </div>
                     </div>
@@ -493,7 +514,7 @@ const Checkout = () => {
                         <select
                           required value={addressForm.state}
                           onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value, district: '' })}
-                          className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none cursor-pointer"
+                          className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none cursor-pointer"
                         >
                           <option value="">Select State</option>
                           {Object.keys(INDIA_LOCATION_DATA).map((st) => (
@@ -507,7 +528,7 @@ const Checkout = () => {
                         <select
                           required disabled={!addressForm.state} value={addressForm.district}
                           onChange={(e) => setAddressForm({ ...addressForm, district: e.target.value })}
-                          className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none cursor-pointer disabled:opacity-50"
+                          className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none cursor-pointer disabled:opacity-50"
                         >
                           <option value="">Select District</option>
                           {addressForm.state && INDIA_LOCATION_DATA[addressForm.state]?.map((dst) => (
@@ -522,14 +543,14 @@ const Checkout = () => {
                           type="text" required maxLength="6" value={addressForm.pincode}
                           onChange={(e) => setAddressForm({ ...addressForm, pincode: e.target.value.replace(/\D/g, '') })}
                           placeholder="6-digit Pincode"
-                          className="w-full bg-white border border-gray-200 focus:border-gray-400 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
+                          className="w-full bg-white border border-gray-200 focus:border-primary focus:ring-4 focus:ring-primary/10 p-2.5 text-xs rounded-xl text-gray-900 font-medium outline-none"
                         />
                       </div>
                     </div>
 
                     <button
                       type="submit"
-                      className="w-full py-3 bg-gray-900 hover:bg-black text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer shadow-md"
+                      className="w-full py-3 bg-primary hover:opacity-90 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer shadow-md"
                     >
                       Save Address
                     </button>
@@ -550,13 +571,13 @@ const Checkout = () => {
                           key={addr.id}
                           onClick={() => setSelectedAddressId(addr.id)}
                           className={`p-4 rounded-xl border text-left cursor-pointer transition-all flex items-start gap-3.5 relative ${isSelected
-                              ? 'bg-emerald-50/50 border-emerald-300 shadow-sm'
+                              ? 'bg-primary/5 border-primary ring-2 ring-primary/20 shadow-sm'
                               : 'bg-gray-50 border-gray-200 hover:border-gray-300'
                             }`}
                         >
                           <div className="mt-0.5 shrink-0">
                             {isSelected ? (
-                              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                              <CheckCircle2 className="w-5 h-5 text-primary" />
                             ) : (
                               <div className="w-5 h-5 rounded-full border border-gray-300" />
                             )}
@@ -564,8 +585,8 @@ const Checkout = () => {
                           <div className="space-y-1 min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <span
-                                className="text-[9px] font-black uppercase px-2 py-0.5 rounded text-white tracking-wider"
-                                style={{ backgroundColor: '#A5CE00' }}
+                                className="text-[9px] font-black uppercase px-2 py-0.5 rounded text-primary tracking-wider"
+                                style={{ backgroundColor: 'var(--color-accent)' }}
                               >
                                 {addr.tag}
                               </span>
@@ -584,7 +605,7 @@ const Checkout = () => {
               </div>
 
               {/* PAYMENT METHOD SELECTION CARD */}
-              <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4">
+              <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-5 shadow-sm space-y-4">
                 <h3 className="text-sm font-black uppercase tracking-tight text-gray-900 border-b border-gray-100 pb-2">
                   Select Payment Method
                 </h3>
@@ -594,11 +615,11 @@ const Checkout = () => {
                     onClick={() => setPaymentMethod('online')}
                     className={`p-4 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${
                       paymentMethod === 'online'
-                        ? 'bg-emerald-50/50 border-emerald-400 shadow-sm'
+                        ? 'bg-primary/5 border-primary ring-2 ring-primary/20 shadow-sm'
                         : 'bg-gray-50 border-gray-200 hover:border-gray-300'
                     }`}
                   >
-                    <CreditCard className={`w-5 h-5 ${paymentMethod === 'online' ? 'text-emerald-600' : 'text-gray-400'}`} />
+                    <CreditCard className={`w-5 h-5 ${paymentMethod === 'online' ? 'text-primary' : 'text-gray-400'}`} />
                     <div>
                       <p className="text-xs font-bold text-gray-900">Pay Online</p>
                       <p className="text-[10px] text-gray-500">Cards, UPI, Netbanking (Razorpay)</p>
@@ -609,11 +630,11 @@ const Checkout = () => {
                     onClick={() => setPaymentMethod('cod')}
                     className={`p-4 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${
                       paymentMethod === 'cod'
-                        ? 'bg-emerald-50/50 border-emerald-400 shadow-sm'
+                        ? 'bg-primary/5 border-primary ring-2 ring-primary/20 shadow-sm'
                         : 'bg-gray-50 border-gray-200 hover:border-gray-300'
                     }`}
                   >
-                    <Banknote className={`w-5 h-5 ${paymentMethod === 'cod' ? 'text-emerald-600' : 'text-gray-400'}`} />
+                    <Banknote className={`w-5 h-5 ${paymentMethod === 'cod' ? 'text-primary' : 'text-gray-400'}`} />
                     <div>
                       <p className="text-xs font-bold text-gray-900">Cash on Delivery</p>
                       <p className="text-[10px] text-gray-500">Pay cash upon delivery handoff</p>
@@ -625,7 +646,7 @@ const Checkout = () => {
             </div>
 
             {/* RIGHT COLUMN: ORDER SUMMARY */}
-            <div className="lg:col-span-5 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-5 sticky top-24">
+            <div className="lg:col-span-5 bg-white rounded-3xl p-6 shadow-xl border-t-[6px] border-accent space-y-5 lg:sticky lg:top-24">
               <h3 className="text-sm font-black uppercase tracking-tight text-gray-900 border-b border-gray-100 pb-3">
                 Order Summary
               </h3>
@@ -641,6 +662,40 @@ const Checkout = () => {
                     FREE
                   </span>
                 </div>
+
+                {/* Courier charge: seller (pickup) PIN -> your (drop) PIN */}
+                <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">Shipping charges (courier)</span>
+                    {shipQuote && !shipLoading && (
+                      <span className="font-black text-gray-900">₹{Number(shipQuote.total_shipping || 0).toLocaleString('en-IN')}</span>
+                    )}
+                  </div>
+                  {shipLoading && <p className="text-[11px] text-gray-400">Calculating shipping charges...</p>}
+                  {!shipLoading && shipError && <p className="text-[11px] text-amber-700">{shipError}</p>}
+                  {!shipLoading && !shipQuote && !shipError && <p className="text-[11px] text-gray-400">Select a delivery address to see shipping charges.</p>}
+                  {!shipLoading && shipQuote?.packages?.map((p) => (
+                    <div key={p.seller_key} className="text-[11px] leading-snug border-t border-gray-100 pt-2 first:border-t-0 first:pt-0">
+                      <div className="flex justify-between gap-2">
+                        <span className="font-bold text-gray-800 truncate">{p.seller_name}</span>
+                        {p.serviceable && p.charge
+                          ? <span className="font-bold text-gray-900 shrink-0">₹{Number(p.charge.total).toLocaleString('en-IN')}</span>
+                          : <span className="font-bold text-rose-600 shrink-0">Not serviceable</span>}
+                      </div>
+                      <div className="text-gray-500">
+                        Pickup {p.from_pincode}{p.from_city ? ` (${p.from_city})` : ''} → Drop {p.to_pincode}{p.to_city ? ` (${p.to_city})` : ''}
+                      </div>
+                      <div className="text-gray-400">
+                        {(p.items || []).map((i) => `${i.name} x${i.quantity}`).join(', ')}
+                        {p.eta_days && p.eta_days[0] != null ? ` · ${p.eta_days[0]}-${p.eta_days[1]} days` : ''}
+                      </div>
+                      {!p.serviceable && p.error && <div className="text-rose-600">{p.error}</div>}
+                    </div>
+                  ))}
+                  {shipQuote && !shipLoading && (
+                    <p className="text-[10px] text-gray-400">Shown for information. Delivery is free for you; the courier fee is paid by AVG Mart.</p>
+                  )}
+                </div>
                 <div className="flex justify-between items-center text-gray-500">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-gray-400" /> Estimated Arrival
@@ -655,10 +710,10 @@ const Checkout = () => {
                   <span className="text-[10px] text-gray-400">Includes all applicable taxes</span>
                 </div>
                 <span
-                  className="inline-flex items-center justify-center text-white font-black px-1.5 py-0.5 text-2xl tracking-tight rounded-xl border-2 border-[#123815]"
+                  className="inline-flex items-center justify-center font-semibold text-primary font-black px-1.5 py-0.5 text-2xl rounded-xl"
                   style={{
-                    backgroundColor: '#A5CE00',
-                    boxShadow: '3px 3px 0px 0px #123815',
+                    backgroundColor: 'var(--color-accent)',
+                    // boxShadow: '3px 3px 0 0 var(--color-primary)',
                   }}
                 >
                   ₹{orderAmount.toLocaleString('en-IN')}
@@ -668,7 +723,7 @@ const Checkout = () => {
               <button
                 onClick={handlePlaceOrder}
                 disabled={isSubmitting}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#A5CE00] hover:bg-[#8DA800] disabled:opacity-60 text-white px-6 py-3.5 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
+                className="w-full inline-flex items-center justify-center gap-2 bg-accent hover:brightness-95 disabled:opacity-60 text-primary px-6 py-3.5 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
               >
                 {paymentMethod === 'cod' ? (
                   <>

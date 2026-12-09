@@ -1,19 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import {
-  FaUsers,
-  FaCopy,
-  FaCheck,
-  FaStore,
-  FaPhone,
-  FaEnvelope,
-  FaSpinner,
-  FaSearch,
-  FaSitemap,
-  FaUndo,
-  FaChevronDown,
-  FaChevronRight,
-  FaArrowsAlt,
-} from "react-icons/fa";
+import { Users, Copy, Check, Store, Phone, Mail, Loader2, Search, Network, Undo2, ChevronDown, ChevronRight, Move } from "lucide-react";
 import { toast } from "react-hot-toast";
 
 const TreeNode = ({
@@ -40,7 +26,7 @@ const TreeNode = ({
   return (
     <div className="flex flex-col items-center">
       {/* Connector line from parent above */}
-      {!isRoot && <div className="w-px h-6 bg-white/25" />}
+      {!isRoot && <div className="w-px h-6 bg-slate-300" />}
 
       {/* Node Card */}
       <div
@@ -48,12 +34,12 @@ const TreeNode = ({
         onClick={() => onSelect(node)}
         className={`relative w-52 sm:w-56 rounded-2xl p-3.5 transition cursor-pointer select-none border ${
           isRoot
-            ? "bg-lime-400/15 border-lime-400 shadow-lg shadow-lime-400/10"
+            ? "bg-lime-50 border-lime-500 shadow-lg shadow-lime-900/10"
             : isMatch
-            ? "bg-amber-400/15 border-amber-400 ring-2 ring-amber-400/40"
+            ? "bg-amber-50 border-amber-400 ring-2 ring-amber-300/60"
             : isSelected
-            ? "bg-sky-400/15 border-sky-400"
-            : "bg-[#0b1f57]/95 border-white/15 hover:border-lime-400/60"
+            ? "bg-sky-50 border-sky-400"
+            : "bg-white border-slate-200 shadow-sm hover:border-lime-400"
         }`}
       >
         <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -62,28 +48,28 @@ const TreeNode = ({
               isRoot
                 ? "bg-lime-400 text-slate-950"
                 : node.level === 1
-                ? "bg-lime-400/15 text-lime-400 border border-lime-400/30"
-                : "bg-sky-400/15 text-sky-300 border border-sky-400/30"
+                ? "bg-lime-100 text-lime-800 border border-lime-200"
+                : "bg-sky-100 text-sky-800 border border-sky-200"
             }`}
           >
             {isRoot ? "You (Root)" : `Level ${node.level}`}
           </span>
 
-          <span className="text-[10px] font-mono font-bold text-white/60">
+          <span className="text-[10px] font-mono font-bold text-slate-500">
             {node.referral_code || "-"}
           </span>
         </div>
 
-        <p className="text-xs font-extrabold text-white truncate flex items-center gap-1.5">
-          <FaStore className="text-lime-400 text-[11px] shrink-0" />
+        <p className="text-xs font-extrabold text-slate-900 truncate flex items-center gap-1.5">
+          <Store className="h-3 w-3 text-lime-600 shrink-0" />
           <span className="truncate">{node.store_name || "Merchant"}</span>
         </p>
 
-        <p className="text-[11px] text-white/60 truncate mt-0.5">
+        <p className="text-[11px] text-slate-500 truncate mt-0.5">
           {node.owner_name || "-"}
         </p>
 
-        <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-white/50">
+        <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
           <span>Downline: {children.length}</span>
           {hasChildren && (
             <button
@@ -92,9 +78,9 @@ const TreeNode = ({
                 e.stopPropagation();
                 setExpanded((prev) => !prev);
               }}
-              className="inline-flex items-center gap-1 text-lime-400 font-bold hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-lime-700 font-bold hover:underline cursor-pointer"
             >
-              {expanded ? <FaChevronDown /> : <FaChevronRight />}
+              {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
               {expanded ? "Hide" : "Expand"}
             </button>
           )}
@@ -104,7 +90,7 @@ const TreeNode = ({
       {/* Children Branches */}
       {hasChildren && expanded && (
         <div className="flex flex-col items-center">
-          <div className="w-px h-6 bg-white/25" />
+          <div className="w-px h-6 bg-slate-300" />
 
           <div className="flex items-start justify-center">
             {children.map((child, idx) => {
@@ -117,12 +103,12 @@ const TreeNode = ({
                   <div className="w-full h-px flex">
                     <div
                       className={`flex-1 ${
-                        !isOnly && !isFirst ? "bg-white/25" : "bg-transparent"
+                        !isOnly && !isFirst ? "bg-slate-300" : "bg-transparent"
                       }`}
                     />
                     <div
                       className={`flex-1 ${
-                        !isOnly && !isLast ? "bg-white/25" : "bg-transparent"
+                        !isOnly && !isLast ? "bg-slate-300" : "bg-transparent"
                       }`}
                     />
                   </div>
@@ -348,146 +334,105 @@ const SellerReferralTree = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center text-white">
-        <FaSpinner className="animate-spin text-2xl text-lime-400" />
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-lime-600" />
       </div>
     );
   }
 
   return (
-    <div className="p-4 md:p-8 bg-[#071640] min-h-screen text-white rounded-2xl space-y-6">
-      {/* HEADER & SHARE LINK CARD */}
-      <div className="bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl p-6 md:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 bg-lime-400/10 border border-lime-400/30 rounded-2xl flex items-center justify-center text-lime-400 text-2xl shrink-0">
-            <FaSitemap />
-          </div>
-          <div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-xl md:text-2xl font-black uppercase tracking-wider text-white">
-                My Network Tree
-              </h1>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-lime-400/10 text-lime-400 border border-lime-400/25">
-                <span className="w-2 h-2 rounded-full bg-lime-400 animate-pulse" />
-                Lineage Live
-              </span>
+    <div className="space-y-6 text-slate-800 rounded-2xl bg-slate-50 p-6 shadow-sm sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-lime-400 text-slate-900"><Network className="h-7 w-7" /></span>
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-3xl font-extrabold tracking-tight">My network tree</h1>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-400/20 px-3 py-1 text-[11px] font-bold text-lime-300 ring-1 ring-lime-400/40"><span className="h-2 w-2 animate-pulse rounded-full bg-lime-400" />Live</span>
+              </div>
+              <p className="mt-1 text-sm text-slate-300">Drag to move, scroll or pinch inside the tree to zoom.</p>
             </div>
-            <p className="text-xs text-white/50 mt-1">
-              Drag to move, scroll or pinch inside the tree to zoom in and out.
-            </p>
+          </div>
+          <div className="w-full space-y-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/10 lg:w-auto">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-lime-300">Your direct share link</p>
+            <div className="flex items-center gap-3">
+              <input type="text" readOnly value={referralLink} className="w-full rounded-xl border border-white/10 bg-slate-900/60 px-3 py-2 font-mono text-xs text-slate-200 outline-none sm:w-72" />
+              <button onClick={handleCopyLink} className="inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-lime-400 px-4 py-2 text-xs font-extrabold text-slate-900 hover:bg-lime-300 cursor-pointer">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? "Copied" : "Copy"}</button>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="bg-white/5 p-4 rounded-2xl border border-white/10 w-full lg:w-auto space-y-2">
-          <p className="text-[10px] font-black uppercase text-lime-400 tracking-widest">
-            Your Direct Share Link
-          </p>
-          <div className="flex items-center gap-3">
-            <input
-              type="text"
-              readOnly
-              value={referralLink}
-              className="bg-black/40 border border-white/10 px-3 py-2 rounded-xl text-xs text-white/80 font-mono w-full sm:w-72 outline-none"
-            />
-            <button
-              onClick={handleCopyLink}
-              className="px-4 py-2 bg-lime-400 hover:bg-lime-500 text-slate-950 font-bold text-xs rounded-xl transition flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              {copied ? <FaCheck /> : <FaCopy />}
-              {copied ? "Copied" : "Copy"}
-            </button>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {[["Direct referrals (level 1)", treePayload.totalDirect, Users, "bg-lime-100 text-lime-700"], ["Total downline network", treePayload.totalDownline, Network, "bg-sky-100 text-sky-700"]].map(([l, v, I, tone]) => (
+          <div key={l} className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <span className={`flex h-12 w-12 items-center justify-center rounded-xl ${tone}`}><I className="h-6 w-6" /></span>
+            <div><p className="text-3xl font-extrabold leading-none text-slate-900">{v}</p><p className="mt-1.5 text-xs font-medium text-slate-500">{l}</p></div>
           </div>
-        </div>
-      </div>
-
-      {/* STATS OVERVIEW */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="bg-white/[0.03] border border-white/10 rounded-3xl p-5 flex items-center gap-4">
-          <div className="w-12 h-12 bg-lime-400/10 rounded-xl flex items-center justify-center text-lime-400 text-lg font-bold">
-            <FaUsers />
-          </div>
-          <div>
-            <p className="text-[10px] uppercase text-white/40 font-bold">
-              Direct Referrals (Level 1)
-            </p>
-            <p className="text-2xl font-black text-white mt-0.5">{treePayload.totalDirect}</p>
-          </div>
-        </div>
-
-        <div className="bg-white/[0.03] border border-white/10 rounded-3xl p-5 flex items-center gap-4">
-          <div className="w-12 h-12 bg-lime-400/10 rounded-xl flex items-center justify-center text-lime-400 text-lg font-bold">
-            <FaSitemap />
-          </div>
-          <div>
-            <p className="text-[10px] uppercase text-white/40 font-bold">
-              Total Downline Network
-            </p>
-            <p className="text-2xl font-black text-lime-400 mt-0.5">
-              {treePayload.totalDownline}
-            </p>
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* INTERACTIVE TREE CANVAS */}
-      <div className="bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl overflow-hidden">
+      <div className="bg-white border border-slate-200 shadow-sm rounded-3xl overflow-hidden">
         {/* Toolbar */}
-        <div className="p-4 md:p-5 border-b border-white/10 bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 md:p-5 border-b border-slate-100 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 flex-wrap">
             <div className="relative w-full sm:w-64">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40">
-                <FaSearch className="text-xs" />
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
+                <Search className="h-3.5 w-3.5" />
               </span>
               <input
                 type="text"
                 placeholder="Highlight store, owner, code..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-white placeholder:text-white/30 focus:outline-none focus:border-lime-400"
+                className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-lime-500 focus:ring-2 focus:ring-lime-200"
               />
             </div>
 
-            <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-white/45 font-medium">
-              <FaArrowsAlt className="text-lime-400" /> Drag to move • Scroll to zoom
+            <span className="hidden md:inline-flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
+              <Move className="h-3.5 w-3.5 text-lime-600" /> Drag to move • Scroll to zoom
             </span>
           </div>
 
           <div className="flex items-center gap-2.5 self-end sm:self-auto">
-            <span className="text-xs font-mono font-bold px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white/75">
+            <span className="text-xs font-mono font-bold px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={handleResetView}
-              className="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               title="Reset Position & Zoom"
             >
-              <FaUndo /> Reset
+              <Undo2 className="h-3.5 w-3.5" /> Reset
             </button>
           </div>
         </div>
 
         {/* Selected Node Details Bar */}
         {selectedSeller && (
-          <div className="px-5 py-3 bg-lime-400/10 border-b border-lime-400/20 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="px-5 py-3 bg-lime-50 border-b border-lime-200 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-4">
-              <span className="font-black text-lime-400">{selectedSeller.store_name}</span>
-              <span className="text-white/70">Owner: {selectedSeller.owner_name || "-"}</span>
+              <span className="font-extrabold text-lime-800">{selectedSeller.store_name}</span>
+              <span className="text-slate-600">Owner: {selectedSeller.owner_name || "-"}</span>
               {selectedSeller.phone && (
-                <span className="flex items-center gap-1 text-white/70">
-                  <FaPhone className="text-[10px] text-lime-400" /> {selectedSeller.phone}
+                <span className="flex items-center gap-1 text-slate-600">
+                  <Phone className="h-3 w-3 text-lime-600" /> {selectedSeller.phone}
                 </span>
               )}
               {selectedSeller.email && (
-                <span className="flex items-center gap-1 text-white/70">
-                  <FaEnvelope className="text-[10px] text-lime-400" /> {selectedSeller.email}
+                <span className="flex items-center gap-1 text-slate-600">
+                  <Mail className="h-3 w-3 text-lime-600" /> {selectedSeller.email}
                 </span>
               )}
             </div>
             <button
               type="button"
               onClick={() => setSelectedSeller(null)}
-              className="text-[11px] font-bold text-white/60 hover:text-white cursor-pointer"
+              className="text-[11px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
             >
               Close
             </button>
@@ -501,7 +446,7 @@ const SellerReferralTree = () => {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`relative h-[520px] md:h-[580px] overflow-hidden select-none touch-none flex justify-center items-start pt-8 ${
+          className={`relative h-[520px] md:h-[580px] overflow-hidden select-none touch-none flex justify-center items-start pt-8 bg-slate-50 [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:22px_22px] ${
             isDragging ? "cursor-grabbing" : "cursor-grab"
           }`}
         >
@@ -520,7 +465,7 @@ const SellerReferralTree = () => {
               isRoot
             />
             {hierarchicalRoot.children.length === 0 && (
-              <p className="mt-6 text-center text-xs text-white/40">
+              <p className="mt-6 text-center text-xs text-slate-500">
                 No downline merchants yet. Share your referral link to grow your tree.
               </p>
             )}

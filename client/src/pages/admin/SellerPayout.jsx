@@ -1,398 +1,169 @@
-import React, { useState, useEffect } from 'react'
-import { IndianRupee, ShieldCheck, RefreshCw, Search, Building2, CreditCard, CheckCircle2, Clock, Download, X, Calendar, AlertCircle } from 'lucide-react'
+import React, { useState, useEffect, useMemo } from 'react'
+import { IndianRupee, RefreshCw, Search, Building2, CreditCard, Clock, Download, Calendar } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import Modal from '../../components/Modal'
+import Pagination, { usePagination } from '../../components/Pagination'
+
+const todayStr = () => new Date().toISOString().split('T')[0]
+const ddmmyyyy = (d) => { if (!d) return ''; const p = d.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d }
 
 const SellerPayout = () => {
   const [sellers, setSellers] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
-  
-  const getTodayDateStr = () => new Date().toISOString().split('T')[0];
-  const [selectedDate, setSelectedDate] = useState(getTodayDateStr());
+  const [selectedDate, setSelectedDate] = useState(todayStr())
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false)
+  const [exportDate, setExportDate] = useState(todayStr())
+  const [isExporting, setIsExporting] = useState(false)
 
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [exportDate, setExportDate] = useState(getTodayDateStr());
-  const [isExporting, setIsExporting] = useState(false);
-
-  const formatDateDDMMYYYY = (dateString) => {
-    if (!dateString) return '';
-    const parts = dateString.split('-');
-    if (parts.length !== 3) return dateString;
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  };
+  const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000'
+  const hdr = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json' })
 
   const fetchPayoutData = async () => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const token = localStorage.getItem('token');
-      const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000';
-      
-      let url = `${baseUrl}/api/seller/all?date=${selectedDate}`;
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) throw new Error(`Server returned status ${response.status}`);
-      const data = await response.json();
-      setSellers(data.sellers || data || []);
+      const response = await fetch(`${baseUrl}/api/seller/all?date=${selectedDate}`, { method: 'GET', headers: hdr() })
+      if (!response.ok) throw new Error(`Server returned status ${response.status}`)
+      const data = await response.json()
+      setSellers(data.sellers || data || [])
     } catch (error) {
-      console.error('Error fetching payout data:', error);
-      toast.error('Network connection error while loading payouts.');
+      console.error('Error fetching payout data:', error)
+      toast.error('Network connection error while loading payouts.')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
+  useEffect(() => { fetchPayoutData() }, [selectedDate])
 
-  useEffect(() => {
-    fetchPayoutData();
-  }, [selectedDate]);
-
-  // Handle Dropdown Status Change (Pending / Payment Done)
   const handleStatusChange = async (sellerId, newStatus) => {
     try {
-      const token = localStorage.getItem('token');
-      const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000';
-
-      const response = await fetch(`${baseUrl}/api/seller/payout-status`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ sellerId, date: selectedDate, status: newStatus })
-      });
-
-      if (!response.ok) throw new Error("Failed to update status.");
-
-      toast.success(`Payout status updated to [${newStatus.toUpperCase()}] for ${formatDateDDMMYYYY(selectedDate)}!`);
-      
-      // Update local state smoothly
-      setSellers(prev => prev.map(s => s.id === sellerId ? { ...s, payout_status: newStatus } : s));
+      const response = await fetch(`${baseUrl}/api/seller/payout-status`, { method: 'POST', headers: hdr(), body: JSON.stringify({ sellerId, date: selectedDate, status: newStatus }) })
+      if (!response.ok) throw new Error('Failed to update status.')
+      toast.success(`Payout marked ${newStatus === 'paid' ? 'paid' : 'pending'} for ${ddmmyyyy(selectedDate)}`)
+      setSellers((prev) => prev.map((s) => (s.id === sellerId ? { ...s, payout_status: newStatus } : s)))
     } catch (error) {
-      toast.error("Failed to update payout status.");
+      toast.error('Failed to update payout status.')
     }
-  };
+  }
 
-  const filteredSellers = sellers.filter((seller) => {
-    const query = searchQuery.toLowerCase();
-    return (
-      (seller.store_name && seller.store_name.toLowerCase().includes(query)) ||
-      (seller.owner_name && seller.owner_name.toLowerCase().includes(query)) ||
-      (seller.bank_name && seller.bank_name.toLowerCase().includes(query)) ||
-      (seller.account_holder && seller.account_holder.toLowerCase().includes(query)) ||
-      (seller.account_number && seller.account_number.toLowerCase().includes(query))
-    );
-  });
+  const filtered = useMemo(() => {
+    const q = searchQuery.toLowerCase()
+    return sellers.filter((s) => ['store_name', 'owner_name', 'bank_name', 'account_holder', 'account_number'].some((k) => s[k] && String(s[k]).toLowerCase().includes(q)))
+  }, [sellers, searchQuery])
+  const pg = usePagination(filtered, { size: 10, resetOn: [searchQuery, selectedDate] })
 
-  const handleDownloadExcelSubmit = async (e) => {
-    e.preventDefault();
-    if (!exportDate) {
-      toast.error("Please select a valid date.");
-      return;
-    }
+  const total = filtered.reduce((a, c) => a + Number(c.total_earnings || 0), 0)
+  const paidAmt = filtered.filter((s) => s.payout_status === 'paid').reduce((a, c) => a + Number(c.total_earnings || 0), 0)
 
-    setIsExporting(true);
-    toast.loading("Generating daily payout report...", { id: "excelLoad" });
-
+  const handleDownload = async (e) => {
+    e.preventDefault()
+    if (!exportDate) return toast.error('Please select a valid date.')
+    setIsExporting(true)
+    toast.loading('Generating daily payout report...', { id: 'excelLoad' })
     try {
-      const token = localStorage.getItem('token');
-      const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000';
-      
-      const response = await fetch(`${baseUrl}/api/seller/all?date=${exportDate}`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) throw new Error("Failed to fetch payout data for export.");
-      const data = await response.json();
-      const exportList = data.sellers || data || [];
-
-      if (exportList.length === 0) {
-        toast.dismiss("excelLoad");
-        toast.error(`No payout records found for date: ${formatDateDDMMYYYY(exportDate)}`);
-        setIsExporting(false);
-        return;
-      }
-
-      const formattedExportDate = formatDateDDMMYYYY(exportDate);
-      const headers = ['Store Name', 'Owner Name', 'Email', 'Bank Name', 'Account Holder', 'Account Number', 'IFSC Code', 'Status', `Daily Payout (${formattedExportDate} 12AM - 11:59PM)`];
-      const rows = exportList.map(s => [
-        `"${s.store_name || ''}"`,
-        `"${s.owner_name || ''}"`,
-        `"${s.email || ''}"`,
-        `"${s.bank_name || ''}"`,
-        `"${s.account_holder || ''}"`,
-        `"${s.account_number || ''}"`,
-        `"${s.ifsc_code || ''}"`,
-        `"${s.payout_status || 'pending'}"`,
-        s.total_earnings || 0
-      ]);
-
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `merchant_daily_payout_${exportDate.split('-').reverse().join('-')}.csv`);
-      
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      toast.dismiss("excelLoad");
-      toast.success(`Payout report for ${formattedExportDate} downloaded successfully!`);
-      setIsExportModalOpen(false);
+      const response = await fetch(`${baseUrl}/api/seller/all?date=${exportDate}`, { method: 'GET', headers: hdr() })
+      if (!response.ok) throw new Error('Failed to fetch payout data for export.')
+      const data = await response.json()
+      const list = data.sellers || data || []
+      if (list.length === 0) { toast.dismiss('excelLoad'); toast.error(`No payout records found for ${ddmmyyyy(exportDate)}`); setIsExporting(false); return }
+      const fd = ddmmyyyy(exportDate)
+      const headers = ['Store Name', 'Owner Name', 'Email', 'Bank Name', 'Account Holder', 'Account Number', 'IFSC Code', 'Status', `Daily Payout (${fd} 12AM - 11:59PM)`]
+      const rows = list.map((s) => [`"${s.store_name || ''}"`, `"${s.owner_name || ''}"`, `"${s.email || ''}"`, `"${s.bank_name || ''}"`, `"${s.account_holder || ''}"`, `"${s.account_number || ''}"`, `"${s.ifsc_code || ''}"`, `"${s.payout_status || 'pending'}"`, s.total_earnings || 0])
+      const csv = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+      const link = document.createElement('a')
+      link.setAttribute('href', encodeURI(csv))
+      link.setAttribute('download', `merchant_daily_payout_${exportDate.split('-').reverse().join('-')}.csv`)
+      document.body.appendChild(link); link.click(); document.body.removeChild(link)
+      toast.dismiss('excelLoad'); toast.success(`Payout report for ${fd} downloaded!`)
+      setIsExportModalOpen(false)
     } catch (err) {
-      toast.dismiss("excelLoad");
-      toast.error("Error generating excel download.");
+      toast.dismiss('excelLoad'); toast.error('Error generating download.')
     } finally {
-      setIsExporting(false);
+      setIsExporting(false)
     }
-  };
-
-  const totalDailyLiability = filteredSellers.reduce((acc, curr) => acc + Number(curr.total_earnings || 0), 0);
+  }
 
   return (
-    <div className="bg-royal-dark text-white min-h-screen p-6 md:p-10 relative overflow-hidden rounded-2xl">
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff02_1px,transparent_1px),linear-gradient(to_bottom,#ffffff02_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto relative z-10 space-y-8">
-        
-        {/* Header Block */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
-          <div>
-            <div className="inline-flex items-center gap-2 text-[10px] font-black tracking-[0.25em] uppercase bg-white/5 border border-white/10 px-3 py-1 rounded-full text-lime-accent mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-lime-accent" /> Daily Settlement Operation
+    <div className="min-h-screen space-y-6 text-slate-800">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">People & Money</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Seller payouts</h1>
+            <p className="mt-2 text-sm text-slate-300">Daily payout from 12:00 AM to 11:59 PM for <b className="text-lime-300">{ddmmyyyy(selectedDate)}</b>.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button onClick={() => { setExportDate(selectedDate); setIsExportModalOpen(true) }} className="inline-flex items-center gap-2 rounded-xl bg-lime-400 px-4 py-2.5 text-xs font-extrabold text-slate-900 hover:bg-lime-300 cursor-pointer"><Download className="h-4 w-4" /> Export CSV</button>
+              <button onClick={fetchPayoutData} className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/20 cursor-pointer"><RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh</button>
             </div>
-            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-wider text-white">
-              Merchant <span className="text-lime-accent">Payouts</span> Ledger
-            </h1>
-            <p className="text-xs text-white/50 mt-1">
-              Daily payout calculated strictly from <span className="text-white font-bold">12:00 AM to 11:59 PM</span> for <span className="text-lime-accent font-mono">{formatDateDDMMYYYY(selectedDate)}</span>.
-            </p>
           </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => { setExportDate(selectedDate); setIsExportModalOpen(true); }}
-              className="inline-flex items-center gap-2 bg-lime-accent hover:brightness-95 text-royal-dark text-xs font-black uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all cursor-pointer shadow-md"
-            >
-              <Download className="w-4 h-4" /> Export Excel / CSV
-            </button>
-
-            <button
-              onClick={fetchPayoutData}
-              className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Sync
-            </button>
+          <div className="grid grid-cols-3 gap-3 lg:w-[480px]">
+            {[['Sellers', filtered.length, 'text-white'], ['Payout due', `₹${total.toLocaleString('en-IN')}`, 'text-lime-300'], ['Paid', `₹${paidAmt.toLocaleString('en-IN')}`, 'text-emerald-300']].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><p className={`truncate text-xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-slate-300">{l}</p></div>
+            ))}
           </div>
         </div>
+      </section>
 
-        {/* Financial Highlights */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white/[0.02] border border-white/10 p-5 rounded-2xl flex items-center justify-between backdrop-blur-md">
-            <div>
-              <p className="text-[10px] font-black tracking-widest uppercase text-white/40">Active Sellers Today</p>
-              <h3 className="text-2xl font-black text-white mt-1">{filteredSellers.length}</h3>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-lime-accent/10 border border-lime-accent/20 flex items-center justify-center text-lime-accent">
-              <Building2 className="w-6 h-6" />
-            </div>
-          </div>
-
-          <div className="bg-white/[0.02] border border-white/10 p-5 rounded-2xl flex items-center justify-between backdrop-blur-md">
-            <div>
-              <p className="text-[10px] font-black tracking-widest uppercase text-white/40">Today's Payout Liability</p>
-              <h3 className="text-2xl font-black text-lime-accent mt-1">₹{totalDailyLiability.toLocaleString('en-IN')}</h3>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-lime-accent/10 border border-lime-accent/20 flex items-center justify-center text-lime-accent">
-              <IndianRupee className="w-6 h-6" />
-            </div>
-          </div>
-
-          <div className="bg-white/[0.02] border border-white/10 p-5 rounded-2xl flex items-center justify-between backdrop-blur-md">
-            <div>
-              <p className="text-[10px] font-black tracking-widest uppercase text-white/40">Settlement Cycle</p>
-              <h3 className="text-lg font-black text-white mt-1">12:00 AM – 11:59 PM</h3>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/70">
-              <Clock className="w-6 h-6" />
-            </div>
-          </div>
+      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search store, owner, bank, account no..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm placeholder:text-slate-400 focus:border-lime-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-200" />
         </div>
+        <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-600"><Clock className="h-4 w-4 text-lime-600" /> Payout date
+          <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="bg-transparent text-sm font-bold text-slate-900 focus:outline-none cursor-pointer" />
+        </label>
+      </section>
 
-        {/* Search & Date Filter Controls */}
-        <div className="flex flex-col lg:flex-row justify-between items-center gap-4 bg-white/[0.02] border border-white/5 p-4 rounded-2xl backdrop-blur-md">
-          <div className="relative w-full lg:w-96">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search store, owner, bank, account no..."
-              className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-lime-accent transition-colors"
-            />
-          </div>
-
-          <div className="flex items-center gap-3 w-full lg:w-auto justify-end">
-            <div className="flex items-center gap-2 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
-              <span className="text-[10px] font-mono text-lime-accent uppercase font-bold">Select Payout Date:</span>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="bg-transparent text-xs text-white font-bold focus:outline-none cursor-pointer"
-              />
-              <span className="text-[10px] font-mono text-white/50 pl-1 border-l border-white/20">({formatDateDDMMYYYY(selectedDate)})</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Payouts Table with Dropdown Status Selector */}
-        {isLoading ? (
-          <div className="text-center text-xs font-mono tracking-widest text-lime-accent uppercase animate-pulse py-28 border border-white/5 rounded-2xl bg-white/[0.01]">
-            Calculating 12:00 AM - 11:59 PM orders for {formatDateDDMMYYYY(selectedDate)}...
-          </div>
-        ) : filteredSellers.length === 0 ? (
-          <div className="border border-dashed border-white/10 bg-white/[0.01] rounded-2xl p-16 text-center space-y-3">
-            <CreditCard className="w-8 h-8 text-white/20 mx-auto" />
-            <h3 className="text-sm font-black uppercase text-white tracking-widest">No Payout Records For This Date</h3>
-            <p className="text-xs text-white/40">No orders were placed for sellers between 12:00 AM and 11:59 PM on {formatDateDDMMYYYY(selectedDate)}.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto border border-white/10 rounded-2xl bg-white/[0.02] backdrop-blur-md">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5 text-[10px] font-black uppercase tracking-widest text-white/60">
-                  <th className="p-4">Store & Merchant</th>
-                  <th className="p-4">Bank Name & Holder</th>
-                  <th className="p-4">Account Number & IFSC</th>
-                  <th className="p-4">Daily Payout ({formatDateDDMMYYYY(selectedDate)})</th>
-                  <th className="p-4 text-center">Payment Status</th>
-                </tr>
+      {isLoading ? (
+        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Calculating payouts for {ddmmyyyy(selectedDate)}...</div>
+      ) : filtered.length === 0 ? (
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center"><CreditCard className="mb-3 h-8 w-8 text-slate-300" /><p className="text-lg font-extrabold text-slate-900">No payout records for this date</p><p className="mt-1 text-sm text-slate-500">No orders for sellers on {ddmmyyyy(selectedDate)}.</p></div>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full min-w-[820px] text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr><th className="px-5 py-3.5">Store & merchant</th><th className="px-5 py-3.5">Bank & holder</th><th className="px-5 py-3.5">Account & IFSC</th><th className="px-5 py-3.5">Payout ({ddmmyyyy(selectedDate)})</th><th className="px-5 py-3.5 text-center">Status</th></tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs font-medium">
-                {filteredSellers.map((seller) => {
-                  const currentStatus = seller.payout_status || 'pending';
+              <tbody className="divide-y divide-slate-100">
+                {pg.items.map((s) => {
+                  const st = s.payout_status || 'pending'
                   return (
-                    <tr key={seller.id || seller.email} className="hover:bg-white/[0.03] transition-colors group">
-                      
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-lime-accent/10 border border-lime-accent/20 flex items-center justify-center text-lime-accent font-black uppercase">
-                            {seller.store_name ? seller.store_name.charAt(0) : 'S'}
-                          </div>
-                          <div>
-                            <p className="font-bold text-white group-hover:text-lime-accent transition-colors">
-                              {seller.store_name || 'N/A'}
-                            </p>
-                            <p className="text-[10px] text-white/40 font-mono">Owner: {seller.owner_name}</p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="p-4 font-mono">
-                        <p className="text-white/90 font-bold">{seller.bank_name || 'N/A'}</p>
-                        <p className="text-[11px] text-white/60">Holder: {seller.account_holder || seller.owner_name}</p>
-                      </td>
-
-                      <td className="p-4 font-mono">
-                        <p className="text-white/90 tracking-wider">A/C: <span className="text-lime-accent">{seller.account_number || 'N/A'}</span></p>
-                        <p className="text-[11px] text-white/50 uppercase">IFSC: {seller.ifsc_code || 'N/A'}</p>
-                      </td>
-
-                      <td className="p-4 font-mono">
-                        <span className="text-sm font-black text-lime-accent">
-                          ₹{Number(seller.total_earnings || 0).toLocaleString('en-IN')}
-                        </span>
-                      </td>
-
-                      {/* Dropdown Status Selector */}
-                      <td className="p-4 text-center">
-                        <select
-                          value={currentStatus}
-                          onChange={(e) => handleStatusChange(seller.id, e.target.value)}
-                          className={`px-3 py-2 rounded-xl text-xs font-black uppercase tracking-wider border outline-none cursor-pointer transition-all ${
-                            currentStatus === 'paid'
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                              : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                          }`}
-                        >
-                          <option value="pending" className="bg-royal-dark text-amber-400">Pending</option>
-                          <option value="paid" className="bg-royal-dark text-emerald-400">Payment Done</option>
+                    <tr key={s.id || s.email} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-100 font-extrabold uppercase text-lime-700">{s.store_name ? s.store_name.charAt(0) : 'S'}</span><div><p className="font-bold text-slate-900">{s.store_name || 'N/A'}</p><p className="text-xs text-slate-500">Owner: {s.owner_name}</p></div></div></td>
+                      <td className="px-5 py-4 text-xs"><p className="flex items-center gap-1.5 font-bold text-slate-900"><Building2 className="h-3 w-3 text-slate-400" />{s.bank_name || 'N/A'}</p><p className="text-slate-500">Holder: {s.account_holder || s.owner_name}</p></td>
+                      <td className="px-5 py-4 font-mono text-xs"><p className="text-slate-900">A/C: <b>{s.account_number || 'N/A'}</b></p><p className="uppercase text-slate-500">IFSC: {s.ifsc_code || 'N/A'}</p></td>
+                      <td className="px-5 py-4"><span className="inline-flex items-center text-base font-extrabold text-slate-900"><IndianRupee className="h-4 w-4" />{Number(s.total_earnings || 0).toLocaleString('en-IN')}</span></td>
+                      <td className="px-5 py-4 text-center">
+                        <select value={st} onChange={(e) => handleStatusChange(s.id, e.target.value)} className={`rounded-xl border px-3 py-2 text-xs font-bold cursor-pointer focus:outline-none ${st === 'paid' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
+                          <option value="pending">Pending</option>
+                          <option value="paid">Payment done</option>
                         </select>
                       </td>
-
                     </tr>
-                  );
+                  )
                 })}
               </tbody>
             </table>
           </div>
-        )}
-
-      </div>
-
-      {/* Export Modal */}
-      {isExportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#0A224E] border border-white/10 rounded-2xl max-w-md w-full p-6 md:p-8 space-y-6 relative shadow-2xl">
-            <button
-              onClick={() => setIsExportModalOpen(false)}
-              className="absolute top-4 right-4 p-2 text-white/50 hover:text-white bg-white/5 rounded-xl border border-white/10 cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="space-y-1">
-              <span className="text-[10px] font-black uppercase text-lime-accent tracking-widest">Spreadsheet Export</span>
-              <h3 className="text-xl font-black uppercase text-white">Select Payout Date</h3>
-              <p className="text-xs text-white/50">Choose target date (12AM - 11:59PM) to export.</p>
-            </div>
-
-            <form onSubmit={handleDownloadExcelSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <div className="relative flex items-center">
-                  <Calendar className="absolute left-4 text-white/40 w-4 h-4" />
-                  <input
-                    type="date"
-                    required
-                    value={exportDate}
-                    onChange={(e) => setExportDate(e.target.value)}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl pl-11 pr-4 py-3 text-xs font-bold text-white uppercase focus:border-lime-accent outline-none cursor-pointer"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
-                <button
-                  type="button"
-                  onClick={() => setIsExportModalOpen(false)}
-                  className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white/70 font-bold text-xs uppercase tracking-wider rounded-xl cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isExporting}
-                  className="px-6 py-2.5 bg-lime-accent hover:brightness-95 text-royal-dark font-black text-xs uppercase tracking-wider rounded-xl cursor-pointer shadow-md disabled:opacity-50"
-                >
-                  {isExporting ? "Generating..." : "Download CSV"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          <Pagination pg={pg} label="sellers" />
+        </>
       )}
+
+      <Modal open={isExportModalOpen} onClose={() => setIsExportModalOpen(false)} size="sm" title="Export payout report" subtitle="Choose the date (12 AM - 11:59 PM)"
+        footer={<>
+          <button type="button" onClick={() => setIsExportModalOpen(false)} className="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
+          <button type="submit" form="payout-export" disabled={isExporting} className="rounded-xl bg-lime-400 px-5 py-2.5 text-xs font-extrabold text-slate-900 hover:bg-lime-300 disabled:opacity-50 cursor-pointer">{isExporting ? 'Generating...' : 'Download CSV'}</button>
+        </>}>
+        <form id="payout-export" onSubmit={handleDownload}>
+          <div className="relative">
+            <Calendar className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input type="date" required value={exportDate} onChange={(e) => setExportDate(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm font-semibold text-slate-900 focus:border-lime-500 focus:outline-none focus:ring-2 focus:ring-lime-200" />
+          </div>
+        </form>
+      </Modal>
     </div>
   )
 }
-
 export default SellerPayout

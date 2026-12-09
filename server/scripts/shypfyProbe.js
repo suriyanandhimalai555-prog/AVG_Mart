@@ -98,6 +98,8 @@ const variants = {
     p.items[0].price = 450;
     return p;
   },
+  "H  + return_reason (docs list it as required)": (p) => { p.return_reason = "NA"; return p; },
+  "I  + return_reason + gst + all optional": (p) => { p.return_reason = "NA"; p.pickup_location.location_type = "Office"; return p; },
   "G  + consignee/seller phone & invoice amount": (p) => {
     p.consignee_phone = 8300244942;
     p.seller_phone = 6385931500;

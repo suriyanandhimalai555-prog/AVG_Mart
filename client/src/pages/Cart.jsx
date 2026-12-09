@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Trash2, Plus, Minus, ShoppingBag, ShieldCheck, ArrowRight, Calendar, ChevronRight } from 'lucide-react'
+import { Trash2, Plus, Minus, ShoppingBag, ShieldCheck, ArrowRight, Calendar } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
+import PageHero from '../components/PageHero'
 import { toast } from 'react-hot-toast'
 import { EcommerceLoader } from '../components/EcommerceLoader'
 
@@ -298,33 +299,17 @@ const Cart = () => {
   return (
     <>
       <Navbar />
-      <div className="bg-gray-50 text-gray-900 min-h-screen py-8 px-4 md:px-8 font-sans">
-        <div className="max-w-6xl mx-auto space-y-6">
+      <div className="bg-cream text-gray-900 min-h-screen pb-24 md:pb-12">
+        <PageHero crumb="Shopping Cart" title="Your" highlight="cart" subtitle={`${cartItems.length} item${cartItems.length === 1 ? '' : 's'} ready for checkout`} step={1} />
 
-          {/* BREADCRUMB & PAGE HEADER */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-200 pb-4">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-gray-400 mb-1">
-                <span onClick={() => navigate('/')} className="hover:text-black cursor-pointer">Home</span>
-                <ChevronRight className="w-3 h-3" />
-                <span className="text-gray-800">Shopping Cart</span>
-              </div>
-              <h1 className="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
-                Shopping Cart
-              </h1>
-            </div>
-
-            <span className="text-xs font-bold text-gray-500">
-              Total Items: <strong className="text-gray-900">{cartItems.length}</strong>
-            </span>
-          </div>
+        <div className="relative -mt-14 max-w-6xl mx-auto space-y-6 px-4">
 
           {isLoading ? (
             <div className="relative min-h-[400px] border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm">
               <EcommerceLoader message="Loading Cart Items..." />
             </div>
           ) : cartItems.length === 0 ? (
-            <div className="bg-white border border-gray-100 rounded-2xl p-12 text-center space-y-4 max-w-md mx-auto shadow-sm">
+            <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-12 text-center space-y-4 max-w-md mx-auto shadow-sm">
               <div className="w-14 h-14 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center mx-auto text-gray-400">
                 <ShoppingBag className="w-6 h-6" />
               </div>
@@ -334,7 +319,7 @@ const Cart = () => {
                   Looks like you haven't added anything to your cart yet.
                 </p>
               </div>
-              <Link to="/allproducts" className="inline-flex bg-gray-900 hover:bg-black text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl transition-all shadow-sm">
+              <Link to="/allproducts" className="inline-flex bg-primary hover:opacity-90 text-white text-xs font-bold uppercase tracking-wider px-6 py-3 rounded-xl transition-all shadow-sm">
                 Explore Products
               </Link>
             </div>
@@ -350,7 +335,7 @@ const Cart = () => {
                   const hasVariants = getProductVariantRequirement(item, productDetailsMap) === true
 
                   return (
-                    <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-white border border-gray-100 rounded-2xl shadow-sm hover:shadow-md transition-shadow text-left">
+                    <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 shadow-sm hover:shadow-md transition-shadow text-left">
 
                       <div
                         onClick={() => navigate(`/product/${item.product_id ?? item.productId}`, {
@@ -363,7 +348,7 @@ const Cart = () => {
                         </div>
 
                         <div className="space-y-1">
-                          <span className="text-[10px] font-extrabold uppercase text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+                          <span className="text-[10px] font-extrabold uppercase text-primary bg-cream px-2 py-0.5 rounded">
                             {item.category}
                           </span>
                           <h3 className="text-xs sm:text-sm font-bold text-gray-900 line-clamp-1 group-hover:text-black">{item.name}</h3>
@@ -426,7 +411,7 @@ const Cart = () => {
               </div>
 
               {/* RIGHT ORDER SUMMARY PANEL */}
-              <div className="lg:col-span-4 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-5">
+              <div className="lg:col-span-4 lg:sticky lg:top-24 bg-white rounded-3xl p-6 shadow-xl border-t-[6px] border-accent space-y-5">
                 <h3 className="text-sm font-black uppercase tracking-tight text-gray-900 border-b border-gray-100 pb-3">Order Summary</h3>
 
                 <div className="space-y-2.5 text-xs text-gray-600 font-medium border-b border-gray-100 pb-4">
@@ -448,10 +433,10 @@ const Cart = () => {
                 <div className="flex justify-between items-baseline border-t border-gray-100 pt-3">
                   <span className="text-xs font-black uppercase text-gray-900">Total</span>
                   <span
-                    className="inline-flex items-center justify-center text-white font-black px-1.5 py-0.5 text-2xl tracking-tight rounded-xl border-2 border-[#123815]"
+                    className="inline-flex items-center font-semibold justify-center text-primary font-black px-1.5 py-0.5 text-2xl rounded-xl"
                     style={{
-                      backgroundColor: '#A5CE00',
-                      boxShadow: '3px 3px 0px 0px #123815',
+                      backgroundColor: 'var(--color-accent)',
+                      // boxShadow: '3px 3px 0 0 var(--color-primary)',
                     }}
                   >
                     ₹{subtotal.toLocaleString('en-IN')}
@@ -461,7 +446,7 @@ const Cart = () => {
                 <button
                   onClick={handleProceedToCheckout}
                   disabled={actionLoading}
-                  className="w-full inline-flex items-center justify-center gap-2 bg-[#A5CE00] hover:bg-[#8DA800] text-white py-3.5 px-6 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98 disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 bg-accent hover:brightness-95 text-primary py-3.5 px-6 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98 disabled:opacity-50"
                 >
                   <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />

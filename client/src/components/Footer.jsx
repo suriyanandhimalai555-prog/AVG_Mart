@@ -1,377 +1,134 @@
-// import React from "react";
-// import { Link } from "react-router-dom"; // Added for internal navigation
-// import {
-//   FaGithub,
-//   FaTwitter,
-//   FaInstagram,
-//   FaLinkedin,
-//   FaPaperPlane,
-//   FaLock,
-//   FaRedo,
-//   FaTruck,
-//   FaArrowUp,
-// } from "react-icons/fa";
-
-// import Logo from "../assets/logo.png";
-
-// const Footer = () => {
-//   const currentYear = new Date().getFullYear();
-
-//   const footerLinks = [
-//     {
-//       title: "Products",
-//       items: [
-//         { name: "All Products", path: "/allproducts" },
-//         { name: "T-Shirts", path: "/products/t-shirts" },
-//         { name: "Shoes", path: "/products/shoes" },
-//         { name: "Watches", path: "/products/watches" },
-//         { name: "Belts", path: "/products/belts" },
-//       ],
-//     },
-//     {
-//       title: "Support",
-//       items: [
-//         { name: "My Orders", path: "/orders" },
-//         { name: "Cart", path: "/cart" },
-//         { name: "Profile", path: "/profile" },
-//         { name: "Shipping Policy", path: "/shipping-policy" },
-//       ],
-//     },
-//   ];
-
-//   const socialLinks = [
-//     { icon: <FaTwitter />, href: "#", label: "Twitter" },
-//     { icon: <FaInstagram />, href: "#", label: "Instagram" },
-//     { icon: <FaGithub />, href: "#", label: "Github" },
-//     { icon: <FaLinkedin />, href: "#", label: "LinkedIn" },
-//   ];
-
-//   const scrollToTop = () => {
-//     window.scrollTo({ top: 0, behavior: "smooth" });
-//   };
-
-//   return (
-//     <footer className="bg-[#0b246a] text-white pt-24 pb-8 px-6 md:px-12 border-t border-white/10 relative overflow-hidden select-none">
-//       <div className="absolute -bottom-10 -right-10 w-[400px] h-[400px] bg-lime-400/5 rounded-full blur-[120px] pointer-events-none" />
-//       <div className="absolute top-0 left-1/4 w-[350px] h-[350px] bg-white/5 rounded-full blur-[100px] pointer-events-none" />
-
-//       <div className="max-w-7xl mx-auto relative z-10">
-//         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-16 border-b border-white/10">
-//           <div className="flex gap-4 p-5 bg-white/5 border border-white/5 rounded-xl hover:border-white/20 transition-all duration-300 group">
-//             <FaTruck className="text-lime-400 text-2xl group-hover:scale-110 transition-transform duration-300" />
-//             <div>
-//               <h4 className="font-bold text-xs uppercase tracking-widest text-white">Fast Shipping</h4>
-//               <p className="text-white/60 text-xs mt-1 font-medium">Secure delivery networks operating worldwide.</p>
-//             </div>
-//           </div>
-//           <div className="flex gap-4 p-5 bg-white/5 border border-white/5 rounded-xl hover:border-white/20 transition-all duration-300 group">
-//             <FaLock className="text-lime-400 text-2xl group-hover:scale-110 transition-transform duration-300" />
-//             <div>
-//               <h4 className="font-bold text-xs uppercase tracking-widest text-white">Secure Payments</h4>
-//               <p className="text-white/60 text-xs mt-1 font-medium">100% fully encrypted operational transactions.</p>
-//             </div>
-//           </div>
-//           <div className="flex gap-4 p-5 bg-white/5 border border-white/5 rounded-xl hover:border-white/20 transition-all duration-300 group">
-//             <FaRedo className="text-lime-400 text-2xl group-hover:scale-110 transition-transform duration-300" />
-//             <div>
-//               <h4 className="font-bold text-xs uppercase tracking-widest text-white">Easy Returns</h4>
-//               <p className="text-white/60 text-xs mt-1 font-medium">Hassle-free 14-day safety vault protocol.</p>
-//             </div>
-//           </div>
-//         </div>
-
-//         <div className="grid lg:grid-cols-12 gap-12 py-16 text-left">
-//           <div className="lg:col-span-5 space-y-6">
-//             <div className="flex items-center gap-3">
-//               <img src={Logo} alt="AVG MART Identity Logo" className="w-8 h-8 object-contain" />
-//               <h2 className="text-2xl font-black uppercase tracking-wider text-white">
-//                 AVG <span className="text-lime-400 font-light">MART</span>
-//               </h2>
-//             </div>
-//             <p className="text-white/60 text-xs font-medium max-w-sm leading-relaxed">
-//               Premium setups, hardware gear, core electronics, and streamlined accessories engineered to run without limits.
-//             </p>
-//             <div className="flex gap-2.5 pt-2">
-//               {socialLinks.map((item, index) => (
-//                 <a key={index} href={item.href} aria-label={item.label} className="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/70 hover:bg-lime-400 hover:text-[#0b246a] hover:border-transparent hover:scale-105 shadow-md transition-all duration-300">
-//                   {item.icon}
-//                 </a>
-//               ))}
-//             </div>
-//           </div>
-
-//           <div className="lg:col-span-3 grid grid-cols-2 gap-8">
-//             {footerLinks.map((group, index) => (
-//               <div key={index} className="space-y-4">
-//                 <h3 className="text-lime-400 text-[11px] font-black uppercase tracking-[0.2em]">{group.title}</h3>
-//                 <ul className="space-y-3">
-//                   {group.items.map((item, idx) => (
-//                     <li key={idx}>
-//                       <Link to={item.path} className="text-white/50 hover:text-white text-xs font-medium transition-colors duration-200 flex items-center gap-1.5 group/link">
-//                         <span className="w-1 h-1 bg-white/0 rounded-full transition-all duration-200 group-hover/link:w-1.5 group-hover/link:bg-lime-400" />
-//                         {item.name}
-//                       </Link>
-//                     </li>
-//                   ))}
-//                 </ul>
-//               </div>
-//             ))}
-//           </div>
-
-//           <div className="lg:col-span-3 space-y-4">
-//             <h3 className="font-black text-[11px] uppercase tracking-[0.2em] text-white">Newsletter Transmissions</h3>
-//             <p className="text-white/60 text-xs font-medium leading-relaxed">
-//               Subscribe to unlock early tier notifications on upcoming hardware inventory drops.
-//             </p>
-//             <div className="relative flex items-center group mt-2">
-//               <input type="email" placeholder="Enter operator email..." className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs outline-none font-medium placeholder-white/20 focus:border-lime-400/50 focus:bg-white/[0.08] transition-all pr-12" />
-//               <button onClick={(e) => e.preventDefault()} aria-label="Submit transmission" className="absolute right-1.5 p-2 rounded-lg bg-lime-400 text-[#0b246a] active:scale-95 hover:shadow-[0_0_15px_rgba(164,206,0,0.4)] transition-all duration-300">
-//                 <FaPaperPlane className="text-xs" />
-//               </button>
-//             </div>
-//           </div>
-//         </div>
-
-//         <div className="border-t border-white/10 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 relative">
-//           <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-//             <button onClick={scrollToTop} className="group flex items-center gap-1.5 bg-[#0b246a] border border-white/10 px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase text-white/60 hover:text-lime-400 hover:border-lime-400/40 transition-all duration-300 shadow-xl">
-//               Back to Top <FaArrowUp className="text-[9px] transform group-hover:-translate-y-0.5 transition-transform" />
-//             </button>
-//           </div>
-//           <p className="text-white/40 text-[11px] font-bold tracking-wider">© {currentYear} AVG MART. ALL RIGHTS RESERVED.</p>
-//           <div className="flex gap-6 text-[11px] font-bold tracking-wider">
-//             <Link to="/privacy-policy" className="text-white/40 hover:text-white transition-colors">PRIVACY_POLICY</Link>
-//             <Link to="/terms-and-conditions" className="text-white/40 hover:text-white transition-colors">TERMS_AND_CONDITIONS</Link>
-//             {/* <Link to="/shipping-policy" className="text-white/40 hover:text-white transition-colors">SHIPPING_POLICY</Link> */}
-//           </div>
-//         </div>
-//       </div>
-//     </footer>
-//   );
-// };
-
-// export default Footer;
-
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  FaGithub,
-  FaTwitter,
-  FaInstagram,
-  FaLinkedin,
-  FaLock,
-  FaRedo,
-  FaTruck,
-  FaArrowUp,
-  FaGooglePlay,
-  FaApple,
-} from "react-icons/fa";
-
+import { FaArrowUp, FaGooglePlay } from "react-icons/fa";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import Logo from "../assets/logo.png";
 
+const PLAY_URL = "https://play.google.com/store/apps/details?id=com.avg.avgmart&pcampaignid=web_share";
+
+const LINKS = [
+  {
+    title: "Company",
+    items: [
+      ["About Us", "/about"],
+      ["All Products", "/allproducts"],
+      ["Terms & Conditions", "/terms-and-conditions"],
+      ["Privacy Policy", "/privacy-policy"],
+    ],
+  },
+  {
+    title: "Support",
+    items: [
+      ["My Orders", "/orders"],
+      ["Cart", "/cart"],
+      ["Profile", "/profile"],
+      ["Shipping Policy", "/shipping-policy"],
+    ],
+  },
+];
+
 const Footer = () => {
-  const currentYear = new Date().getFullYear();
-
-  const footerLinks = [
-    {
-      title: "Company",
-      items: [
-        { name: "About Us", path: "/about" },
-        { name: "All Products", path: "/allproducts" },
-        { name: "Terms & Conditions", path: "/terms-and-conditions" },
-        { name: "Privacy Policy", path: "/privacy-policy" },
-      ],
-    },
-    {
-      title: "Support",
-      items: [
-        { name: "My Orders", path: "/orders" },
-        { name: "Cart", path: "/cart" },
-        { name: "Profile", path: "/profile" },
-        { name: "Shipping Policy", path: "/shipping-policy" },
-      ],
-    },
-  ];
-
-  const socialLinks = [
-    { icon: <FaTwitter />, href: "#", label: "Twitter" },
-    { icon: <FaInstagram />, href: "#", label: "Instagram" },
-    { icon: <FaGithub />, href: "#", label: "Github" },
-    { icon: <FaLinkedin />, href: "#", label: "LinkedIn" },
-  ];
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const isLoggedIn = !!localStorage.getItem("token");
+  const [openGroup, setOpenGroup] = useState(null);
 
   return (
-    <footer className="hidden md:block bg-gray-50 text-gray-800 pt-16 pb-8 px-6 md:px-12 border-t border-gray-200 relative overflow-hidden select-none">
+    <footer className="bg-cream px-2 pt-8 pb-20 md:px-3 md:pb-3 md:pt-10">
+      <div className="relative isolate overflow-hidden rounded-[28px] bg-primary px-5 pt-9 text-white md:rounded-[36px] md:px-8 md:pt-16 lg:px-16">
+        <div className="pointer-events-none absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-accent/25 blur-[110px]" />
+        <p aria-hidden="true" className="pointer-events-none absolute -bottom-[2vw] left-0 -z-10 w-full select-none whitespace-nowrap text-center text-[16vw] font-black leading-none tracking-tighter text-white/[0.05]">
+          AVG MART
+        </p>
 
-      {/* BACKGROUND ACCENT GLOWS */}
-      <div
-        className="absolute -bottom-10 -right-10 w-[350px] h-[350px] rounded-full blur-[120px] pointer-events-none opacity-20"
-        style={{ backgroundColor: '#A5CE00' }}
-      />
-
-      <div className="max-w-7xl mx-auto relative z-10">
-
-        {/* TOP VALUE PROPOSITION BANNER */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-12 border-b border-gray-200">
-          <div className="flex gap-4 p-5 bg-white border border-gray-200/80 rounded-2xl shadow-sm hover:border-gray-300 transition-all duration-300 group">
-            <FaTruck
-              className="text-2xl group-hover:scale-110 transition-transform duration-300"
-              style={{ color: '#A5CE00' }}
-            />
-            <div>
-              <h4 className="font-extrabold text-xs uppercase tracking-wider text-gray-900">Fast Express Delivery</h4>
-              <p className="text-gray-500 text-xs mt-1 font-medium">Quick delivery right to your doorstep in minutes.</p>
-            </div>
+        <div className="mx-auto max-w-7xl">
+          {/* Headline + CTA */}
+          <div className="flex flex-col items-center gap-6 border-b border-white/10 pb-8 text-center md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-8 md:pb-14 md:text-left">
+            <h2 className="text-3xl font-extrabold leading-[1.15] tracking-tight md:text-4xl lg:text-6xl">
+              Shop your <span className="text-accent">needs</span>
+              <br />
+              with AVG MART.
+            </h2>
+            <Link to={isLoggedIn ? "/allproducts" : "/signup"} className="group flex w-full items-center justify-between gap-5 rounded-full bg-white py-1.5 pl-6 pr-1.5 text-sm font-bold text-primary md:w-auto md:py-2 md:pl-7 md:pr-2">
+              {isLoggedIn ? "Start shopping" : "Create your account"}
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent transition group-hover:rotate-45">
+                <ArrowUpRight className="h-5 w-5" />
+              </span>
+            </Link>
           </div>
 
-          <div className="flex gap-4 p-5 bg-white border border-gray-200/80 rounded-2xl shadow-sm hover:border-gray-300 transition-all duration-300 group">
-            <FaLock
-              className="text-2xl group-hover:scale-110 transition-transform duration-300"
-              style={{ color: '#A5CE00' }}
-            />
-            <div>
-              <h4 className="font-extrabold text-xs uppercase tracking-wider text-gray-900">100% Secure Payments</h4>
-              <p className="text-gray-500 text-xs mt-1 font-medium">Fully encrypted, safe payment gateways.</p>
+          <div className="flex flex-col gap-6 py-8 md:grid md:grid-cols-2 md:gap-10 md:py-14 lg:grid-cols-[1.2fr_1fr_1fr]">
+            {/* Brand */}
+            <div className="order-3 flex flex-col items-center text-center md:order-none md:items-start md:text-left">
+              <Link to="/" className="flex items-center gap-3">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white p-2 md:h-14 md:w-14 md:p-2.5">
+                  <img src={Logo} alt="" className="h-full w-full object-contain" />
+                </span>
+                <span className="text-xl font-black tracking-tight md:text-2xl">AVG <span className="text-accent">MART</span></span>
+              </Link>
+              <p className="mt-3 max-w-sm text-xs leading-relaxed text-white/60 md:mt-5 md:text-sm">
+                Your one-stop destination for fresh items, essential groceries, electronics and daily lifestyle needs.
+              </p>
             </div>
-          </div>
 
-          <div className="flex gap-4 p-5 bg-white border border-gray-200/80 rounded-2xl shadow-sm hover:border-gray-300 transition-all duration-300 group">
-            <FaRedo
-              className="text-2xl group-hover:scale-110 transition-transform duration-300"
-              style={{ color: '#A5CE00' }}
-            />
-            <div>
-              <h4 className="font-extrabold text-xs uppercase tracking-wider text-gray-900">Hassle-Free Returns</h4>
-              <p className="text-gray-500 text-xs mt-1 font-medium">Easy replacement & return guarantee.</p>
+            {/* Links: tap to open on mobile */}
+            <div className="order-2 md:order-none md:grid md:grid-cols-2 md:gap-6">
+              {LINKS.map((group) => {
+                const open = openGroup === group.title;
+                return (
+                  <div key={group.title} className="border-b border-white/10 md:border-0">
+                    <button
+                      type="button"
+                      onClick={() => setOpenGroup(open ? null : group.title)}
+                      aria-expanded={open}
+                      className="flex w-full items-center justify-between py-4 text-xs font-bold uppercase tracking-[0.2em] text-white/70 md:hidden"
+                    >
+                      {group.title}
+                      <ChevronDown className={`h-4 w-4 text-accent transition ${open ? "rotate-180" : ""}`} />
+                    </button>
+                    <h3 className="mb-5 hidden text-xs font-bold uppercase tracking-[0.2em] text-white/40 md:block">{group.title}</h3>
+                    <ul className={`${open ? "grid" : "hidden"} grid-cols-2 gap-x-4 gap-y-3.5 pb-5 md:block md:space-y-3.5 md:pb-0`}>
+                      {group.items.map(([name, path]) => (
+                        <li key={path}>
+                          <Link to={path} className="text-sm font-semibold text-white/85 transition hover:text-accent">{name}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-        </div>
 
-        {/* MAIN NAVIGATION CONTENT */}
-        <div className="grid lg:grid-cols-12 gap-10 py-12 text-left">
-
-          {/* BRAND COLUMN */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="flex items-center gap-2.5">
-              <img src={Logo} alt="AVG MART Identity Logo" className="w-8 h-8 object-contain" />
-              <h2 className="text-2xl font-black uppercase tracking-tight text-gray-900">
-                AVG <span style={{ color: '#A5CE00' }}>MART</span>
-              </h2>
-            </div>
-            <p className="text-gray-500 text-xs font-medium max-w-sm leading-relaxed">
-              Your one-stop destination for fresh items, essential groceries, gear, electronics, and daily lifestyle updates delivered in minutes.
-            </p>
-            <div className="flex gap-2.5 pt-1">
-              {socialLinks.map((item, index) => (
-                <a
-                  key={index}
-                  href={item.href}
-                  aria-label={item.label}
-                  className="w-9 h-9 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:text-black hover:border-black hover:scale-105 shadow-sm transition-all duration-300"
-                >
-                  {item.icon}
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* FOOTER NAV LINKS */}
-          <div className="lg:col-span-4 grid grid-cols-2 gap-8">
-            {footerLinks.map((group, index) => (
-              <div key={index} className="space-y-4">
-                <h3
-                  className="text-xs font-black uppercase tracking-widest"
-                  style={{ color: '#82a300' }}
-                >
-                  {group.title}
-                </h3>
-                <ul className="space-y-2.5">
-                  {group.items.map((item, idx) => (
-                    <li key={idx}>
-                      <Link
-                        to={item.path}
-                        className="text-gray-600 hover:text-black text-xs font-semibold transition-colors duration-200 flex items-center gap-1.5 group/link"
-                      >
-                        <span
-                          className="w-1.5 h-1.5 rounded-full opacity-0 transition-all duration-200 group-hover/link:opacity-100"
-                          style={{ backgroundColor: '#A5CE00' }}
-                        />
-                        {item.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          {/* DOWNLOAD OUR APP COLUMN */}
-          <div className="lg:col-span-3 space-y-4">
-            <h3 className="font-black text-xs uppercase tracking-widest text-gray-900">Download Our App</h3>
-            <p className="text-gray-500 text-xs font-medium leading-relaxed">
-              Get the fastest grocery & essentials delivery experience on your mobile phone.
-            </p>
-            <div className="space-y-3 pt-1">
+            {/* App download */}
+            <div className="order-1 rounded-3xl border border-white/10 bg-white/[0.05] p-5 text-center md:order-none md:col-span-2 md:p-6 md:text-left lg:col-span-1">
+              <h3 className="text-lg font-extrabold md:text-xl">Download our <span className="text-accent">app</span></h3>
+              <p className="mt-1 text-xs leading-relaxed text-white/60 md:mt-2 md:text-sm">Shop groceries and essentials right from your phone.</p>
               <a
-                href="https://play.google.com/store/apps/details?id=com.avg.avgmart&pcampaignid=web_share"
+                href={PLAY_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 bg-gray-900 hover:bg-black text-white px-4 py-2.5 rounded-xl border border-gray-800 transition-all duration-300 shadow-sm active:scale-95 w-full cursor-pointer"
+                className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-accent px-6 py-3 text-primary transition hover:brightness-95 md:mt-5 md:inline-flex md:w-auto"
               >
-                <FaGooglePlay className="text-xl text-[#A5CE00] shrink-0" />
-                <div className="text-left">
-                  <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider leading-none">Get it on</p>
-                  <p className="text-xs font-black tracking-tight leading-tight mt-0.5">Google Play</p>
-                </div>
-              </a>
-
-              <a
-                href="#"
-                onClick={(e) => e.preventDefault()}
-                className="flex items-center gap-3 bg-gray-900 hover:bg-black text-white px-4 py-2.5 rounded-xl border border-gray-800 transition-all duration-300 shadow-sm active:scale-95 w-full"
-              >
-                <FaApple className="text-2xl text-white shrink-0" />
-                <div className="text-left">
-                  <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider leading-none">Download on the</p>
-                  <p className="text-xs font-black tracking-tight leading-tight mt-0.5">App Store</p>
-                </div>
+                <FaGooglePlay className="text-2xl" />
+                <span className="text-left leading-tight">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider">Get it on</span>
+                  <span className="block text-base font-extrabold">Google Play</span>
+                </span>
               </a>
             </div>
           </div>
 
-        </div>
-
-        {/* BOTTOM COPYRIGHT & LEGAL BAR */}
-        <div className="border-t border-gray-200 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 relative">
-
-          {/* BACK TO TOP BUTTON */}
-          <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-            <button
-              onClick={scrollToTop}
-              className="group flex items-center gap-1.5 bg-white border border-gray-200 px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase text-gray-600 hover:text-black hover:border-gray-300 transition-all duration-300 shadow-md cursor-pointer"
-            >
-              Back to Top <FaArrowUp className="text-[9px] transform group-hover:-translate-y-0.5 transition-transform" />
+          {/* Bottom bar */}
+          <div className="flex flex-col-reverse items-center gap-4 border-t border-white/10 py-6 text-center text-xs text-white/55 md:flex-row md:flex-wrap md:justify-between md:py-7">
+            <div className="flex flex-col items-center gap-3 md:flex-row md:flex-wrap md:gap-8">
+              <p>© {new Date().getFullYear()} AVG MART. All rights reserved.</p>
+              <Link to="/privacy-policy" className="hidden hover:text-white md:block">Privacy Policy</Link>
+              <Link to="/terms-and-conditions" className="hidden hover:text-white md:block">Terms & Conditions</Link>
+            </div>
+            <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex cursor-pointer items-center gap-3 rounded-full border border-white/15 py-1.5 pl-5 pr-1.5 font-bold hover:bg-white/10">
+              Back to top
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10"><FaArrowUp /></span>
             </button>
           </div>
-
-          <p className="text-gray-400 text-[11px] font-bold tracking-wider">
-            © {currentYear} AVG MART. ALL RIGHTS RESERVED.
-          </p>
-
-          <div className="flex gap-6 text-[11px] font-bold tracking-wider">
-            <Link to="/privacy-policy" className="text-gray-400 hover:text-gray-800 transition-colors">
-              PRIVACY POLICY
-            </Link>
-            <Link to="/terms-and-conditions" className="text-gray-400 hover:text-gray-800 transition-colors">
-              TERMS & CONDITIONS
-            </Link>
-          </div>
         </div>
-
       </div>
     </footer>
   );

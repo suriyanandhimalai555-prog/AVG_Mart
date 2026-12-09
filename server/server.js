@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import client from "prom-client";
 import authRoutes from "./routes/authRoutes.js";
+import returnRoutes from './routes/returnRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import branchAdminRoutes from './routes/branchAdminRoutes.js';
@@ -72,6 +73,8 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
 // 3. API Routes
+// returnRoutes MUST be mounted before authRoutes (cancel/return/refund + admin return endpoints)
+app.use("/api/auth", returnRoutes);
 app.use("/api/auth", authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);

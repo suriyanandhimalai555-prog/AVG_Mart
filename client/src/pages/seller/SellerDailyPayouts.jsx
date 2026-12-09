@@ -1,132 +1,91 @@
 import React, { useState, useEffect } from 'react'
-import { IndianRupee, ShieldCheck, RefreshCw, Calendar, CheckCircle2, Clock } from 'lucide-react'
+import { IndianRupee, RefreshCw, Calendar, CheckCircle2, Clock, Wallet } from 'lucide-react'
 import { toast } from 'react-hot-toast'
+import Pagination, { usePagination } from '../../components/Pagination'
+
+const fmtDate = (d) => {
+  if (!d) return ''
+  const o = new Date(d)
+  return isNaN(o.getTime()) ? d : o.toLocaleDateString('en-GB')
+}
 
 const SellerDailyPayouts = () => {
   const [payouts, setPayouts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
 
-  const formatDateDDMMYYYY = (dateString) => {
-    if (!dateString) return '';
-    const dateObj = new Date(dateString);
-    if (isNaN(dateObj.getTime())) return dateString;
-    return dateObj.toLocaleDateString('en-GB'); // DD/MM/YYYY format
-  };
-
   const fetchMyPayouts = async () => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const token = localStorage.getItem('token');
-      const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000';
-
-      const response = await fetch(`${baseUrl}/api/seller/my-payouts`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-
-      if (!response.ok) throw new Error("Failed to fetch payout ledger.");
-      const data = await response.json();
-      setPayouts(data.payouts || []);
+      const token = localStorage.getItem('token')
+      const baseUrl = import.meta.env.VITE_APP_BASE_URL || 'http://localhost:5000'
+      const response = await fetch(`${baseUrl}/api/seller/my-payouts`, { method: 'GET', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })
+      if (!response.ok) throw new Error('Failed to fetch payout ledger.')
+      const data = await response.json()
+      setPayouts(data.payouts || [])
     } catch (error) {
-      console.error("Error loading daily payouts:", error);
-      toast.error("Failed to load your payout ledger.");
+      console.error('Error loading daily payouts:', error)
+      toast.error('Failed to load your payout ledger.')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
+  useEffect(() => { fetchMyPayouts() }, [])
 
-  useEffect(() => {
-    fetchMyPayouts();
-  }, []);
+  const pg = usePagination(payouts, { size: 10 })
+  const sum = (arr) => arr.reduce((n, p) => n + Number(p.earned_amount || 0), 0)
+  const paid = sum(payouts.filter((p) => p.payout_status === 'paid'))
+  const pending = sum(payouts.filter((p) => p.payout_status !== 'paid'))
+  const inr = (n) => `₹${n.toLocaleString('en-IN')}`
 
   return (
-    <div className="bg-royal-dark text-white min-h-screen p-6 md:p-10 relative overflow-hidden rounded-2xl">
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff02_1px,transparent_1px),linear-gradient(to_bottom,#ffffff02_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
-
-      <div className="max-w-7xl mx-auto relative z-10 space-y-8">
-        
-        {/* Header Block */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
-          <div>
-            <div className="inline-flex items-center gap-2 text-[10px] font-black tracking-[0.25em] uppercase bg-white/5 border border-white/10 px-3 py-1 rounded-full text-lime-accent mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-lime-accent" /> Merchant Earnings & Settlement
-            </div>
-            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-wider text-white">
-              Daily <span className="text-lime-accent">Payout</span> Ledger
-            </h1>
-            <p className="text-xs text-white/50 mt-1">
-              Track your daily order earnings calculated strictly from <span className="text-white font-bold">12:00 AM to 11:59 PM</span>.
-            </p>
+    <div className="space-y-6 text-slate-800 rounded-2xl bg-slate-50 p-6 shadow-sm sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">Money</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Daily payouts</h1>
+            <p className="mt-2 text-sm text-slate-300">Your earnings are counted every day from 12:00 AM to 11:59 PM.</p>
+            <button onClick={fetchMyPayouts} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold text-white ring-1 ring-white/15 hover:bg-white/20 cursor-pointer"><RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh</button>
           </div>
-
-          <button
-            onClick={fetchMyPayouts}
-            className="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-bold uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh Ledger
-          </button>
+          <div className="grid grid-cols-3 gap-3 lg:w-[460px]">
+            {[['Days', payouts.length, 'text-white'], ['Received', inr(paid), 'text-lime-300'], ['Pending', inr(pending), 'text-amber-300']].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><p className={`truncate text-xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-slate-300">{l}</p></div>
+            ))}
+          </div>
         </div>
+      </section>
 
-        {/* Payouts Table */}
-        {isLoading ? (
-          <div className="text-center text-xs font-mono tracking-widest text-lime-accent uppercase animate-pulse py-28 border border-white/5 rounded-2xl bg-white/[0.01]">
-            Loading your settlement statements...
-          </div>
-        ) : payouts.length === 0 ? (
-          <div className="border border-dashed border-white/10 bg-white/[0.01] rounded-2xl p-16 text-center space-y-3">
-            <Calendar className="w-8 h-8 text-white/20 mx-auto" />
-            <h3 className="text-sm font-black uppercase text-white tracking-widest">No Payout Records Yet</h3>
-            <p className="text-xs text-white/40">You have no recorded daily orders in your statement ledger.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto border border-white/10 rounded-2xl bg-white/[0.02] backdrop-blur-md">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5 text-[10px] font-black uppercase tracking-widest text-white/60">
-                  <th className="p-4">Payout Date (12AM - 11:59PM)</th>
-                  <th className="p-4 text-center">Total Orders</th>
-                  <th className="p-4">Earned Payout Amount</th>
-                  <th className="p-4 text-center">Settlement Status</th>
-                </tr>
+      {isLoading ? (
+        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Loading your settlement statements...</div>
+      ) : payouts.length === 0 ? (
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center"><Calendar className="mb-3 h-8 w-8 text-slate-300" /><p className="text-lg font-extrabold text-slate-900">No payout records yet</p><p className="mt-1 text-sm text-slate-500">Your daily earnings will appear here once you get orders.</p></div>
+      ) : (
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr><th className="px-5 py-3.5">Date (12 AM - 11:59 PM)</th><th className="px-5 py-3.5 text-center">Orders</th><th className="px-5 py-3.5">Earned</th><th className="px-5 py-3.5 text-center">Status</th></tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs font-medium font-mono">
-                {payouts.map((item, idx) => {
-                  const isPaid = item.payout_status === 'paid';
+              <tbody className="divide-y divide-slate-100">
+                {pg.items.map((item, idx) => {
+                  const isPaid = item.payout_status === 'paid'
                   return (
-                    <tr key={idx} className="hover:bg-white/[0.03] transition-colors">
-                      <td className="p-4 text-white/90 font-bold">
-                        {formatDateDDMMYYYY(item.payout_date)}
-                      </td>
-                      <td className="p-4 text-center text-white/70">
-                        {item.total_orders} order(s)
-                      </td>
-                      <td className="p-4 text-lime-accent font-black text-sm">
-                        ₹{Number(item.earned_amount || 0).toLocaleString('en-IN')}
-                      </td>
-                      <td className="p-4 text-center">
-                        <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider px-3 py-1 rounded-full border ${
-                          isPaid 
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' 
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                        }`}>
-                          {isPaid ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                          {isPaid ? 'Payment Done' : 'Pending'}
-                        </span>
-                      </td>
+                    <tr key={`${item.payout_date}-${idx}`} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-4 font-bold text-slate-900"><span className="inline-flex items-center gap-2"><Wallet className="h-4 w-4 text-slate-400" />{fmtDate(item.payout_date)}</span></td>
+                      <td className="px-5 py-4 text-center text-slate-600">{item.total_orders} order(s)</td>
+                      <td className="px-5 py-4"><span className="inline-flex items-center text-base font-extrabold text-slate-900"><IndianRupee className="h-4 w-4" />{Number(item.earned_amount || 0).toLocaleString('en-IN')}</span></td>
+                      <td className="px-5 py-4 text-center"><span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ring-1 ${isPaid ? 'bg-lime-100 text-lime-800 ring-lime-200' : 'bg-amber-100 text-amber-800 ring-amber-200'}`}>{isPaid ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}{isPaid ? 'Payment done' : 'Pending'}</span></td>
                     </tr>
-                  );
+                  )
                 })}
               </tbody>
             </table>
           </div>
-        )}
-
-      </div>
+          <Pagination pg={pg} label="days" />
+        </>
+      )}
     </div>
   )
 }
-
 export default SellerDailyPayouts

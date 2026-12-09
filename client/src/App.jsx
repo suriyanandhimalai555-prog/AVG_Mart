@@ -1,6 +1,6 @@
 import React from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import ScrollToTop from './components/ScrollToTop' 
+import ScrollToTop from './components/ScrollToTop'
 
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -29,6 +29,7 @@ import MarketersList from './pages/admin/MarketersList'
 import AppSettings from './pages/admin/AppSetting'
 import AppBanner from './pages/admin/AppBanner'
 import SellerPayout from './pages/admin/SellerPayout'
+import AdminReturns from './pages/admin/AdminReturns'
 
 // Route Protection Guards
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoutes'
@@ -54,6 +55,7 @@ import SellerProduct from './pages/seller/SellerProduct'
 import SellerForgotPassword from './pages/seller/SellerForgotPassword'
 import SellerReferralTree from './pages/seller/SellerReferralTree'
 import SellerDailyPayouts from './pages/seller/SellerDailyPayouts'
+import SellerReturns from './pages/seller/SellerReturns'
 
 // Marketer Imports
 import MarketLogin from './pages/marketing/MarketLogin'
@@ -68,20 +70,21 @@ import TermsCondition from './pages/Terms&condition'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import ShippingPolicy from './pages/ShippingPolicy'
 import ForgotPassword from './pages/ForgotPassword'
+import ShippingChecker from './pages/admin/ShippingChecker'
 
 const App = () => {
   return (
-    <div className="min-h-screen font-sans selection:bg-lime-accent selection:text-royal-dark mb-15 md:mb-0">
+    <div className=" selection:bg-lime-accent selection:text-royal-dark">
       <ScrollToTop />
-      
+
       <Routes>
         {/* PUBLIC UNPROTECTED ASSETS ROUTING MATRIX */}
         <Route path="/" element={<Home />} />
         <Route path="/allproducts" element={<AllProducts />} />
-        
+
         {/* --- THE MASTER DYNAMIC CATEGORY ROUTE --- */}
         <Route path="/products/:categoryName" element={<CategoryViewPage />} />
-        
+
         <Route path="/product/:id" element={<ProductDetailView />} />
         <Route path="/about" element={<About />} />
 
@@ -90,6 +93,8 @@ const App = () => {
         <Route path="privacy-policy" element={<PrivacyPolicy />} />
         <Route path="shipping-policy" element={<ShippingPolicy />} />
         <Route path="/seller/forgot-password" element={<SellerForgotPassword />} />
+        <Route path="/products/:categoryName" element={<CategoryViewPage />} />
+        <Route path="/products/:categoryName/:subName" element={<CategoryViewPage />} />
 
         <Route path="loader" element={<EcommerceLoader />} />
 
@@ -109,10 +114,10 @@ const App = () => {
           <Route
             path="/seller/*"
             element={
-              <div className="flex flex-col lg:flex-row bg-royal-dark min-h-screen text-white antialiased">
+              <div className="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased lg:flex-row">
                 <SellerSidebar />
-                <div className="flex-1 overflow-x-hidden bg-white/[0.01] backdrop-blur-md p-6 lg:p-10">
-                  <Routes>  
+                <main className="min-w-0 flex-1 overflow-x-hidden p-3 sm:p-5 lg:p-6">
+                  <Routes>
                     <Route index element={<Navigate to="dashboard" replace />} />
                     <Route path="dashboard" element={<SellerDashboard />} />
                     <Route path="categories" element={<SellerCategory />} />
@@ -120,8 +125,9 @@ const App = () => {
                     <Route path="profile" element={<SellerProfile />} />
                     <Route path="referral-tree" element={<SellerReferralTree />} />
                     <Route path="payouts" element={<SellerDailyPayouts />} />
+                    <Route path="returns" element={<SellerReturns />} />
                   </Routes>
-                </div>
+                </main>
               </div>
             }
           />
@@ -154,9 +160,9 @@ const App = () => {
           <Route
             path="/admin/*"
             element={
-              <div className="flex flex-col lg:flex-row bg-royal-dark min-h-screen text-white antialiased">
+              <div className="flex min-h-screen flex-col bg-slate-100 text-slate-800 antialiased lg:flex-row">
                 <Sidebar />
-                <div className="flex-1 overflow-x-hidden bg-white/[0.01] backdrop-blur-md p-4 sm:p-6 lg:p-10">
+                <main className="min-w-0 flex-1 overflow-x-hidden p-3 sm:p-5 lg:p-6">
                   <Routes>
                     <Route index element={<Navigate to="dashboard" replace />} />
                     <Route path="dashboard" element={<Dashboard />} />
@@ -171,8 +177,10 @@ const App = () => {
                     <Route path="app-settings" element={<AppSettings />} />
                     <Route path="app-banner" element={<AppBanner />} />
                     <Route path="seller-payout" element={<SellerPayout />} />
+                    <Route path="returns" element={<AdminReturns />} />
+                    <Route path="shipping-checker" element={<ShippingChecker />} />
                   </Routes>
-                </div>
+                </main>
               </div>
             }
           />

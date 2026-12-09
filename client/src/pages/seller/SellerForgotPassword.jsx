@@ -1,20 +1,53 @@
-import React, { useState, useRef } from "react";
-import {
-  FaEnvelope,
-  FaKey,
-  FaEye,
-  FaEyeSlash,
-  FaChevronRight,
-  FaCircleNotch,
-  FaArrowLeft,
-  FaCheckCircle,
-} from "react-icons/fa";
-import Logo from "../../assets/logo.png";
+import React, { useState } from "react";
+import { FaEnvelope, FaKey, FaEye, FaEyeSlash, FaChevronRight, FaArrowLeft, FaCheckCircle, FaShieldAlt } from "react-icons/fa";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
+import AuthLayout, { Field, SubmitButton, ErrorAlert } from "../../components/AuthLayout";
+import { ButtonCartLoader } from "../../components/EcommerceLoader";
+
+const HERO_1 = {
+  heading: "Locked out of",
+  subheading: "your",
+  highlight: "store?",
+  text: "Reset your password and get back to your dashboard.",
+  points: [
+    "Enter your registered seller email",
+    "Verify the 6-digit OTP",
+    "Set a new password",
+  ],
+};
+
+const HERO_2 = {
+  heading: "Check your",
+  subheading: "email for the",
+  highlight: "code.",
+  text: "We sent a 6-digit OTP to your registered email.",
+  points: [
+    "Look in your inbox",
+    "Check the spam folder too",
+    "Enter the code to continue",
+  ],
+};
+
+const HERO_3 = {
+  heading: "Almost",
+  subheading: "back in",
+  highlight: "business.",
+  text: "Choose a new password for your seller account.",
+  points: [
+    "Use at least 6 characters",
+    "Type it twice to confirm",
+    "Log in with the new password",
+  ],
+};
+
+const VIEWS = {
+  1: { hero: HERO_1, title: "Forgot password?", subtitle: "Step 1 of 3: request a recovery OTP." },
+  2: { hero: HERO_2, title: "Verify OTP", subtitle: "Step 2 of 3: enter the 6-digit code." },
+  3: { hero: HERO_3, title: "New password", subtitle: "Step 3 of 3: reset your password." },
+};
 
 const SellerForgotPassword = () => {
-  const cardRef = useRef(null);
   const navigate = useNavigate();
 
   // 1: Email, 2: OTP Verification, 3: New Password Reset
@@ -31,33 +64,6 @@ const SellerForgotPassword = () => {
   // Show/Hide Password States
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  // 3D Tilt State
-  const [rotateX, setRotateX] = useState(0);
-  const [rotateY, setRotateY] = useState(0);
-  const [glowX, setGlowX] = useState(50);
-  const [glowY, setGlowY] = useState(50);
-
-  const handleMouseMove = (e) => {
-    if (!cardRef.current) return;
-    const card = cardRef.current;
-    const box = card.getBoundingClientRect();
-    const centerX = box.left + box.width / 2;
-    const centerY = box.top + box.height / 2;
-    const rotateYVal = (e.clientX - centerX) / (box.width / 2);
-    const rotateXVal = (e.clientY - centerY) / (box.height / 2);
-
-    setRotateY(rotateYVal * 12);
-    setRotateX(-rotateXVal * 12);
-
-    setGlowX(((e.clientX - box.left) / box.width) * 100);
-    setGlowY(((e.clientY - box.top) / box.height) * 100);
-  };
-
-  const handleMouseLeave = () => {
-    setRotateX(0);
-    setRotateY(0);
-  };
 
   // STEP 1: Send OTP to Email
   const handleRequestOtp = async (e) => {
@@ -157,204 +163,59 @@ const SellerForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 flex items-center justify-center p-4 relative overflow-hidden select-none perspective-1000">
-      <div
-        ref={cardRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{
-          transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
-        }}
-        className="w-full max-w-md bg-white border border-gray-200/80 rounded-3xl p-8 md:p-10 preserve-3d relative z-10 group transition-colors duration-300 shadow-xl"
-      >
-        <div
-          style={{
-            background: `radial-gradient(circle 250px at ${glowX}% ${glowY}%, rgba(165, 206, 0, 0.15), transparent)`,
-          }}
-          className="absolute inset-0 pointer-events-none rounded-3xl transition-opacity duration-300 opacity-0 group-hover:opacity-100"
-        />
-
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center space-y-3 mb-8 translate-z-3d">
-          <div className="w-14 h-14 bg-gray-50 border border-gray-100 rounded-2xl flex items-center justify-center p-2.5 shadow-xs group-hover:border-[#A5CE00] transition-all duration-300">
-            <img src={Logo} alt="AVG MART Core" className="w-full h-full object-contain" />
-          </div>
-          <h2 className="text-xl font-black uppercase tracking-tight text-gray-900">
-            AVG <span style={{ color: '#A5CE00' }}>MART</span>
-          </h2>
-          <div>
-            <h2 className="text-xl font-black uppercase tracking-wider text-[#0A224E]">
-              SELLER <span style={{ color: '#A5CE00' }}>PORTAL</span>
-            </h2>
-            <p className="text-gray-400 text-[10px] font-black tracking-widest uppercase mt-1">
-              {step === 1 && "Step 1: Request Recovery OTP"}
-              {step === 2 && "Step 2: Verify 6-Digit OTP"}
-              {step === 3 && "Step 3: Reset Password"}
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-5 translate-z-3d">
-          {/* Error Message Panel */}
-          {errorMessage && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold text-center">
-              {errorMessage}
-            </div>
-          )}
-
-          {/* STEP 1: ENTER EMAIL */}
-          {step === 1 && (
-            <form onSubmit={handleRequestOtp} className="space-y-4 text-left">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Registered Seller Email
-                </label>
-                <div className="relative flex items-center">
-                  <FaEnvelope className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="merchant@avgmart.com"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 placeholder-gray-400 transition-all focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                style={{ backgroundColor: '#A5CE00' }}
-                className="w-full disabled:opacity-50 text-[#0A224E] font-black text-xs uppercase tracking-wider py-3.5 rounded-xl flex items-center justify-center gap-2 mt-4 shadow-md cursor-pointer hover:brightness-95 transition-all"
-              >
-                {isSubmitting ? (
-                  <FaCircleNotch className="text-sm animate-spin" />
-                ) : (
-                  <>
-                    <span>Send OTP</span>
-                    <FaChevronRight className="text-[9px]" />
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-
-          {/* STEP 2: ENTER & VERIFY OTP ONLY */}
-          {step === 2 && (
-            <form onSubmit={handleVerifyOtp} className="space-y-4 text-left">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Enter 6-Digit OTP Sent to Email
-                </label>
-                <input
-                  type="text"
-                  maxLength="6"
-                  required
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  placeholder="123456"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-bold text-gray-900 text-center tracking-widest placeholder-gray-400 focus:border-[#0A224E] focus:bg-white text-lg"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                style={{ backgroundColor: '#A5CE00' }}
-                className="w-full disabled:opacity-50 text-[#0A224E] font-black text-xs uppercase tracking-wider py-3.5 rounded-xl flex items-center justify-center gap-2 mt-4 shadow-md cursor-pointer hover:brightness-95 transition-all"
-              >
-                {isSubmitting ? (
-                  <FaCircleNotch className="text-sm animate-spin" />
-                ) : (
-                  <>
-                    <span>Verify OTP</span>
-                    <FaCheckCircle className="text-xs" />
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-
-          {/* STEP 3: ENTER NEW PASSWORD (SHOWN ONLY AFTER OTP VERIFICATION) */}
-          {step === 3 && (
-            <form onSubmit={handleResetPassword} className="space-y-4 text-left">
-              {/* New Password */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  New Password
-                </label>
-                <div className="relative flex items-center">
-                  <FaKey className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type={showNewPassword ? "text" : "password"}
-                    required
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="••••••••••••••••"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-12 py-3 text-xs outline-none font-bold text-gray-900 placeholder-gray-400 transition-all focus:border-[#0A224E] focus:bg-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-4 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
-                  >
-                    {showNewPassword ? <FaEyeSlash className="text-xs" /> : <FaEye className="text-xs" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Confirm New Password */}
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Confirm New Password
-                </label>
-                <div className="relative flex items-center">
-                  <FaKey className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    required
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••••••••••"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-12 py-3 text-xs outline-none font-bold text-gray-900 placeholder-gray-400 transition-all focus:border-[#0A224E] focus:bg-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-4 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
-                  >
-                    {showConfirmPassword ? <FaEyeSlash className="text-xs" /> : <FaEye className="text-xs" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                style={{ backgroundColor: '#A5CE00' }}
-                className="w-full disabled:opacity-50 text-[#0A224E] font-black text-xs uppercase tracking-wider py-3.5 rounded-xl flex items-center justify-center gap-2 mt-4 shadow-md cursor-pointer hover:brightness-95 transition-all"
-              >
-                {isSubmitting ? (
-                  <FaCircleNotch className="text-sm animate-spin" />
-                ) : (
-                  "Update & Save Password"
-                )}
-              </button>
-            </form>
-          )}
-
-          <div className="mt-4 text-center border-t border-gray-100 pt-4">
-            <Link
-              to="/seller/login"
-              className="text-xs text-[#0A224E] font-bold flex items-center justify-center gap-1.5 mx-auto hover:underline cursor-pointer"
-            >
-              <FaArrowLeft className="text-[10px]" /> Back to Login
-            </Link>
-          </div>
-        </div>
+    <AuthLayout {...VIEWS[step]} loading={isSubmitting} loadingText="Please wait...">
+      <div className="flex gap-2">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-accent" : "bg-primary/10"}`} />
+        ))}
       </div>
-    </div>
+
+      <ErrorAlert message={errorMessage} />
+
+      {step === 1 && (
+        <form onSubmit={handleRequestOtp} className="space-y-4">
+          <Field id="email" label="Registered seller email" Icon={FaEnvelope} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="merchant@avgmart.com" />
+          <SubmitButton disabled={isSubmitting}>
+            {isSubmitting ? <ButtonCartLoader text="Sending..." /> : <><span>Send OTP</span><FaChevronRight className="text-xs" /></>}
+          </SubmitButton>
+        </form>
+      )}
+
+      {step === 2 && (
+        <form onSubmit={handleVerifyOtp} className="space-y-4">
+          <Field id="otp" label="6-digit OTP" Icon={FaShieldAlt} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="123456" className="text-center text-lg tracking-[0.4em]" />
+          <SubmitButton disabled={isSubmitting}>
+            {isSubmitting ? <ButtonCartLoader text="Verifying..." /> : <><span>Verify OTP</span><FaCheckCircle /></>}
+          </SubmitButton>
+        </form>
+      )}
+
+      {step === 3 && (
+        <form onSubmit={handleResetPassword} className="space-y-4">
+          <Field id="newPassword" label="New password" Icon={FaKey} type={showNewPassword ? "text" : "password"} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="At least 6 characters"
+            right={
+              <button type="button" onClick={() => setShowNewPassword(!showNewPassword)} aria-label={showNewPassword ? "Hide password" : "Show password"} className="cursor-pointer text-gray-400 hover:text-primary">
+                {showNewPassword ? <FaEyeSlash /> : <FaEye />}
+              </button>
+            }
+          />
+          <Field id="confirmPassword" label="Confirm new password" Icon={FaKey} type={showConfirmPassword ? "text" : "password"} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Type it again"
+            right={
+              <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? "Hide password" : "Show password"} className="cursor-pointer text-gray-400 hover:text-primary">
+                {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+              </button>
+            }
+          />
+          <SubmitButton disabled={isSubmitting}>
+            {isSubmitting ? <ButtonCartLoader text="Saving..." /> : "Update password"}
+          </SubmitButton>
+        </form>
+      )}
+
+      <Link to="/seller/login" className="flex items-center justify-center gap-2 text-sm font-bold text-primary hover:underline">
+        <FaArrowLeft className="text-xs" /> Back to login
+      </Link>
+    </AuthLayout>
   );
 };
 

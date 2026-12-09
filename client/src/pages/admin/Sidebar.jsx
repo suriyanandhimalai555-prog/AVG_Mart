@@ -1,136 +1,137 @@
 import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard,
-  PlusCircle,
-  ShoppingBag,
-  LogOut,
-  ShieldAlert,
-  Menu,
-  X,
-  ShieldCheck,
-  CassetteTape,
-  Boxes,
-  Users,
-  Megaphone,
-  CreditCard
+  LayoutDashboard, PlusCircle, ShoppingBag, LogOut, ShieldAlert, Menu, X, ShieldCheck,
+  CassetteTape, Boxes, Users, Megaphone, CreditCard, Undo2, Truck, Image as ImageIcon, Tags
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
-import Logo from "../../assets/logo.png"
+import Logo from '../../assets/logo.png'
+
+const icon = (I) => <I className="h-[18px] w-[18px]" />
+
+const SECTIONS = [
+  {
+    title: 'Overview',
+    items: [{ name: 'Dashboard', path: '/admin/dashboard', icon: icon(LayoutDashboard) }]
+  },
+  {
+    title: 'Catalog',
+    items: [
+      { name: 'Categories', path: '/admin/categories', icon: icon(Tags) },
+      { name: 'Products', path: '/admin/products', icon: icon(PlusCircle) },
+      { name: 'Stock Requests', path: '/admin/stock-request', icon: icon(Boxes) }
+    ]
+  },
+  {
+    title: 'Orders & Shipping',
+    items: [
+      { name: 'Customer Orders', path: '/admin/orders', icon: icon(ShoppingBag) },
+      { name: 'Shipping Checker', path: '/admin/shipping-checker', icon: icon(Truck) },
+      { name: 'Returns & Refunds', path: '/admin/returns', icon: icon(Undo2) }
+    ]
+  },
+  {
+    title: 'People & Money',
+    items: [
+      { name: 'Branch Admins', path: '/admin/create-branch-admin', icon: icon(ShieldCheck) },
+      { name: 'Sellers', path: '/admin/sellers-list', icon: icon(Users) },
+      { name: 'Seller Payout', path: '/admin/seller-payout', icon: icon(CreditCard) },
+      { name: 'Marketing', path: '/admin/marketers-list', icon: icon(Megaphone) }
+    ]
+  },
+  {
+    title: 'Store',
+    items: [
+      { name: 'App Banner', path: '/admin/app-banner', icon: icon(ImageIcon) },
+      { name: 'App Settings', path: '/admin/app-settings', icon: icon(ShieldAlert) }
+    ]
+  }
+]
 
 const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const navigate = useNavigate()
 
-  const menuItems = [
-    { name: 'Dashboard', path: '/admin/dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
-    { name: 'Add Category', path: '/admin/categories', icon: <CassetteTape className="w-5 h-5" /> },
-    { name: 'Add Products', path: '/admin/products', icon: <PlusCircle className="w-5 h-5" /> },
-    { name: 'Customer Orders', path: '/admin/orders', icon: <ShoppingBag className="w-5 h-5" /> },
-    { name: 'Branch Admin', path: '/admin/create-branch-admin', icon: <ShieldCheck className="w-5 h-5" /> },
-    { name: 'Stock Request', path: '/admin/stock-request', icon: <Boxes className="w-5 h-5" /> },
-    { name: 'Seller List', path: '/admin/sellers-list', icon: <Users className="w-5 h-5" /> },
-    { name: 'Seller Payout', path: '/admin/seller-payout', icon: <CreditCard className="w-5 h-5" /> },
-    { name: 'Marketing List', path: '/admin/marketers-list', icon: <Megaphone className="w-5 h-5" /> },
-    { name: 'App Settings', path: '/admin/app-settings', icon: <ShieldAlert className="w-5 h-5" /> },
-    { name: 'App Banner', path: '/admin/app-banner', icon: <CassetteTape className="w-5 h-5" /> },
-  ]
-
   const handleLogout = () => {
-    const logoutToastId = toast.loading("Terminating admin session...")
+    const id = toast.loading('Signing out...')
     localStorage.removeItem('token')
-
     setTimeout(() => {
-      toast.success("Logged out successfully.", { id: logoutToastId })
+      toast.success('Logged out successfully.', { id })
       navigate('/')
     }, 600)
   }
 
   return (
     <>
-      {/* --- MOBILE STICKY NAVIGATION HEADER BAR --- */}
-      <div className="lg:hidden w-full bg-royal-dark border-b border-white/10 px-6 py-4 flex items-center justify-between sticky top-0 z-30">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="w-5 h-5 text-lime-accent" />
-          <span className="font-bold text-xs uppercase tracking-wider text-gray-canvas">Super Admin Panel</span>
+      {/* mobile top bar */}
+      <div className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-slate-200 bg-white px-4 py-3 shadow-sm lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <img src={Logo} alt="" className="h-8 w-8" />
+          <span className="text-sm font-extrabold tracking-tight text-slate-900">AVG Mart <span className="text-lime-600">Admin</span></span>
         </div>
-        <button
-          onClick={() => setIsOpen(true)}
-          className="p-2 text-gray-canvas hover:text-lime-accent bg-royal-main/40 rounded-xl border border-white/10 transition-colors cursor-pointer"
-        >
-          <Menu className="w-5 h-5" />
+        <button onClick={() => setIsOpen(true)} className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Open menu">
+          <Menu className="h-5 w-5" />
         </button>
       </div>
 
-      {/* --- BACKGROUND FOCUS BACKDROP OVERLAY --- */}
-      {isOpen && (
-        <div
-          onClick={() => setIsOpen(false)}
-          className="lg:hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-40 transition-opacity duration-300"
-        />
-      )}
+      {isOpen && <div onClick={() => setIsOpen(false)} className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm lg:hidden" />}
 
-      {/* --- MAIN SIDEBAR MODULE MATRIX CONTAINER --- */}
-      <div className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-royal-dark border-r border-white/10 h-screen flex flex-col justify-between p-6 select-none transition-transform duration-300 ease-in-out
-        lg:sticky lg:top-0 lg:transform-none lg:translate-x-0
-        ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-      `}>
-        {/* SCROLLABLE WRAPPER (HIDDEN SCROLLBAR) */}
-        <div className="space-y-6 overflow-y-auto flex-1 pr-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-
-          {/* BRAND HEADER LAYOUT PANEL */}
-          <div className="flex items-center justify-between px-2 border-b border-white/10 pb-5 sticky top-0 bg-royal-dark z-10">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-lime-accent/10 text-lime-accent rounded-xl border border-lime-accent/20">
-                <img src={Logo} className='w-9 h-9' alt="Logo" />
-              </div>
-              <div>
-                <h1 className="font-bold text-sm tracking-wide uppercase text-gray-canvas">Super Admin Panel</h1>
-              </div>
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col border-r border-slate-200 bg-white select-none transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:w-64 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
+      >
+        {/* brand */}
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-lime-50 ring-1 ring-lime-200">
+              <img src={Logo} alt="AVG Mart" className="h-8 w-8" />
+            </span>
+            <div className="leading-tight">
+              <p className="text-base font-extrabold tracking-tight text-slate-900">AVG <span className="text-lime-600">MART</span></p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Super Admin</p>
             </div>
-
-            <button
-              onClick={() => setIsOpen(false)}
-              className="lg:hidden p-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-canvas hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
-              title="Close Navigation Terminal"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
-
-          {/* DYNAMIC NAVIGATION ACTION ROUTE BUTTONS STACK */}
-          <nav className="space-y-1.5">
-            {menuItems.map((item) => (
-              <NavLink
-                key={item.name}
-                to={item.path}
-                onClick={() => setIsOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 ${isActive
-                    ? 'bg-lime-accent text-royal-dark shadow-[0_4px_20px_rgba(165,206,0,0.25)]'
-                    : 'text-gray-canvas/60 hover:bg-royal-main hover:text-gray-canvas'
-                  }`
-                }
-              >
-                {item.icon}
-                <span>{item.name}</span>
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-
-        {/* TERMINAL FOOTER ACTIONS ROW */}
-        <div className="border-t border-white/10 pt-4 mt-auto">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider text-gray-canvas/40 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 text-left cursor-pointer"
-          >
-            <LogOut className="w-5 h-5" />
-            <span>Log Out</span>
+          <button onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden cursor-pointer" aria-label="Close menu">
+            <X className="h-4 w-4" />
           </button>
         </div>
-      </div>
+
+        {/* links */}
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          {SECTIONS.map((sec) => (
+            <div key={sec.title} className="space-y-1">
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{sec.title}</p>
+              {sec.items.map((item) => (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setIsOpen(false)}
+                  className={({ isActive }) =>
+                    `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition ${
+                      isActive
+                        ? 'bg-lime-100 text-lime-900'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-lime-500" />}
+                      <span className={isActive ? 'text-lime-700' : 'text-slate-400 group-hover:text-slate-600'}>{item.icon}</span>
+                      <span>{item.name}</span>
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="border-t border-slate-100 p-3">
+          <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600 cursor-pointer">
+            <LogOut className="h-[18px] w-[18px]" /> Log out
+          </button>
+        </div>
+      </aside>
     </>
   )
 }

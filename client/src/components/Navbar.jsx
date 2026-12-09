@@ -1,33 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react'
 import {
     Search, ShoppingBag, User, LogOut, ChevronDown, Zap,
-    Sparkles, Home, Smartphone, Headphones, Shirt, Utensils, Package, MapPin, X, Navigation, Check, AlertCircle, RefreshCw, ChevronRight, ChevronLeft, LayoutGrid, ArrowRight, Grid, Menu
+    Home, Package, MapPin, X, Navigation, Check, AlertCircle, RefreshCw, ChevronRight, ChevronLeft, Grid, Menu, LayoutGrid
 } from 'lucide-react'
 import Logo from "../assets/logo.png"
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { toast } from 'react-hot-toast'
-
-const API_CAT_URL = `${import.meta.env.VITE_APP_BASE_URL}/api/categories`
+import useCategoryTree from '../hooks/useCategoryTree'
+import { catUrl, norm } from '../utils/catRoutes'
+import { categoryStyle } from '../utils/categoryStyle'
+import SearchBar from './SearchBar'
 
 const POPULAR_CITIES = [
     "Bengaluru", "Mumbai", "Delhi NCR", "Chennai", "Hyderabad", "Kolkata", "Pune", "Ahmedabad"
 ];
 
-const getCategoryIcon = (catName) => {
-    const lower = catName.toLowerCase();
-    if (lower.includes('home')) return <Home className="w-3.5 h-3.5" />;
-    if (lower.includes('toy') || lower.includes('fresh')) return <Sparkles className="w-3.5 h-3.5" />;
-    if (lower.includes('electronic')) return <Headphones className="w-3.5 h-3.5" />;
-    if (lower.includes('mobile')) return <Smartphone className="w-3.5 h-3.5" />;
-    if (lower.includes('beauty') || lower.includes('apparel') || lower.includes('fashion') || lower.includes('clothing')) return <Shirt className="w-3.5 h-3.5" />;
-    if (lower.includes('gear')) return <Utensils className="w-3.5 h-3.5" />;
-    return <Package className="w-3.5 h-3.5" />;
-};
-
 const Navbar = () => {
     const [cartCount, setCartCount] = useState(0)
-    const [categories, setCategories] = useState([])
-    const [isCategoriesLoading, setIsCategoriesLoading] = useState(true)
+    const { tree: categories, loading: isCategoriesLoading } = useCategoryTree()
     const [isCartLoading, setIsCartLoading] = useState(true)
     const [navSearchQuery, setNavSearchQuery] = useState('')
     const [selectedCategory, setSelectedCategory] = useState(null)
@@ -71,12 +61,10 @@ const Navbar = () => {
         const queryParamSearch = searchParams.get('search');
         const queryParamCategory = searchParams.get('category');
 
-        if (queryParamSearch) {
-            setNavSearchQuery(queryParamSearch);
-        }
+        setNavSearchQuery(queryParamSearch || '');
 
         if (path.startsWith('/products/')) {
-            const rawCategory = path.replace('/products/', '');
+            const rawCategory = path.split('/')[2] || '';
             setSelectedCategory(decodeURIComponent(rawCategory));
         } else if (queryParamCategory) {
             setSelectedCategory(queryParamCategory);
@@ -180,24 +168,6 @@ const Navbar = () => {
     };
 
     useEffect(() => {
-        const loadActiveCategories = async () => {
-            try {
-                setIsCategoriesLoading(true);
-                const res = await fetch(API_CAT_URL)
-                if (res.ok) {
-                    const data = await res.json()
-                    setCategories(data)
-                }
-            } catch (err) {
-                console.error("Navbar dynamic category failure:", err)
-            } finally {
-                setIsCategoriesLoading(false);
-            }
-        }
-        loadActiveCategories()
-    }, [])
-
-    useEffect(() => {
         if (!isLoggedIn) {
             setCartCount(0);
             setIsCartLoading(false);
@@ -222,8 +192,12 @@ const Navbar = () => {
         };
 
         fetchNavbarCartCount();
-        const intervalId = setInterval(fetchNavbarCartCount, 4000);
-        return () => clearInterval(intervalId);
+        const intervalId = setInterval(fetchNavbarCartCount, 30000);
+        window.addEventListener('cart:updated', fetchNavbarCartCount);
+        return () => {
+            clearInterval(intervalId);
+            window.removeEventListener('cart:updated', fetchNavbarCartCount);
+        };
     }, [isLoggedIn]);
 
     const handleLogout = () => {
@@ -242,19 +216,11 @@ const Navbar = () => {
         if (navSearchQuery.trim()) {
             params.set('search', navSearchQuery.trim());
         }
-        if (selectedCategory && selectedCategory.toLowerCase() !== 'all') {
-            params.set('category', selectedCategory);
-        }
         navigate(`/allproducts?${params.toString()}`);
     };
 
-    const handleCategorySelect = (catName) => {
-        setSelectedCategory(catName);
-        if (catName.toLowerCase() === 'all') {
-            navigate('/allproducts');
-        } else {
-            navigate(`/products/${catName.toLowerCase()}`);
-        }
+    const handleCategorySelect = (cat) => {
+        navigate(cat ? catUrl(cat) : '/allproducts');
     };
 
     const handleNextCategoryScroll = () => {
@@ -271,329 +237,122 @@ const Navbar = () => {
 
     return (
         <>
-            <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-gray-100/80 shadow-xs font-sans">
-                {/* MOBILE TOP LAYOUT (2 ROWS) */}
-                <div className="block md:hidden max-w-7xl mx-auto px-3 pt-2.5 pb-2 space-y-2">
-                    {/* ROW 1: LOCATION (LEFT) & PROFILE (RIGHT) */}
-                    <div className="flex items-center justify-between gap-2">
-                        <div
-                            onClick={() => setIsLocationModalOpen(true)}
-                            className="flex items-center gap-1.5 bg-gray-50 hover:bg-gray-100 border border-gray-200/80 px-3 py-1.5 rounded-full cursor-pointer max-w-[200px] sm:max-w-[240px] shrink-0"
-                        >
-                            <Zap className="w-3.5 h-3.5 fill-[#A5CE00] text-[#A5CE00] shrink-0" />
-                            <div className="flex flex-col text-left overflow-hidden">
-                                <span className="text-[8px] font-black uppercase text-gray-400 leading-none">Delivering to</span>
-                                <span className="text-xs font-extrabold text-gray-800 truncate leading-tight">
-                                    {isLocationLoading ? "Locating..." : userLocationText}
-                                </span>
+            <header className="sticky top-0 z-40 bg-primary text-white shadow-md">
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-3 py-2.5 md:flex-nowrap md:gap-5 md:px-8 md:py-3">
+        {/* LOGO + NAME (name now shows on mobile too) */}
+        <button onClick={() => navigate("/")} className="flex shrink-0 cursor-pointer items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-1 md:h-10 md:w-10">
+                <img src={Logo} alt="AVG Mart" className="h-full w-full object-contain" />
+            </span>
+            <span className="text-left leading-none">
+                <span className="block text-base font-black tracking-tight md:text-xl">AVG <span className="text-accent">MART</span></span>
+                <span className="hidden text-[9px] font-bold uppercase tracking-widest text-white/60 sm:block">Express Store</span>
+            </span>
+        </button>
+
+        {/* LOCATION: right side on mobile, after the logo on desktop */}
+        <button onClick={() => setIsLocationModalOpen(true)} className="ml-auto flex min-w-0 cursor-pointer items-center gap-1.5 text-left md:ml-0 md:gap-2 md:border-l md:border-white/15 md:pl-5">
+            <MapPin className="h-5 w-5 shrink-0 text-accent" />
+            <span className="min-w-0 leading-tight">
+                <span className="block text-[9px] font-bold uppercase tracking-wider text-white/60">Delivering to</span>
+                <span className="flex items-center gap-1 text-xs font-extrabold">
+                    <span className="max-w-[95px] truncate sm:max-w-[150px]">{isLocationLoading ? "Locating..." : userLocationText}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                </span>
+            </span>
+        </button>
+
+        {/* SEARCH with suggestions */}
+        <SearchBar categories={categories} />
+
+        {/* ACCOUNT + CART (desktop only; mobile uses the bottom Menu) */}
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
+            <div className="relative">
+                {isLoggedIn ? (
+                    <button onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)} className="flex cursor-pointer items-center gap-2 rounded-2xl p-1 hover:bg-white/10 md:pr-3">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-xs font-black uppercase text-primary">{userName.charAt(0)}</span>
+                        <span className="hidden max-w-[90px] truncate text-xs font-bold lg:block">{userName}</span>
+                        <ChevronDown className="h-3.5 w-3.5" />
+                    </button>
+                ) : (
+                    <button onClick={() => navigate("/login")} className="flex cursor-pointer items-center gap-1.5 rounded-2xl border border-white/25 px-3 py-2 text-xs font-bold hover:bg-white/10">
+                        <User className="h-4 w-4" /> Login
+                    </button>
+                )}
+
+                {isLoggedIn && isProfileMenuOpen && (
+                    <>
+                        <div className="fixed inset-0 z-40" onClick={() => setIsProfileMenuOpen(false)} />
+                        <div className="absolute right-0 z-50 mt-2 w-52 rounded-2xl bg-white py-2 text-gray-900 shadow-xl ring-1 ring-black/5">
+                            <div className="border-b border-gray-100 px-4 py-2">
+                                <p className="text-[10px] font-black uppercase text-gray-400">Signed in as</p>
+                                <p className="truncate text-xs font-extrabold">{userName}</p>
                             </div>
-                            <ChevronDown className="w-3 h-3 text-gray-400 shrink-0 ml-auto" />
-                        </div>
-
-                        {/* PROFILE ICON / LOGIN */}
-                        <div className="relative">
-                            {isLoggedIn ? (
-                                <button
-                                    onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                                    className="p-1 rounded-full text-gray-700 hover:bg-gray-100 transition-all cursor-pointer"
-                                >
-                                    <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-black text-xs flex items-center justify-center uppercase shadow-2xs">
-                                        {userName.charAt(0)}
-                                    </div>
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={() => navigate("/login")}
-                                    className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gray-900 text-white hover:bg-black text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                                >
-                                    <User className="w-3.5 h-3.5" />
-                                    <span>Login</span>
-                                </button>
-                            )}
-
-                            {isLoggedIn && isProfileMenuOpen && (
-                                <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-100 rounded-2xl shadow-xl py-2 z-50">
-                                    <div className="px-4 py-2 border-b border-gray-100">
-                                        <p className="text-[10px] font-black uppercase text-gray-400">Signed in as</p>
-                                        <p className="text-xs font-extrabold text-gray-900 truncate">{userName}</p>
-                                    </div>
-
-                                    <button
-                                        onClick={() => { setIsProfileMenuOpen(false); navigate("/profile"); }}
-                                        className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                                    >
-                                        <User className="w-4 h-4 text-gray-400" /> Profile Dashboard
-                                    </button>
-
-                                    <button
-                                        onClick={() => { setIsProfileMenuOpen(false); navigate("/orders"); }}
-                                        className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                                    >
-                                        <Package className="w-4 h-4 text-gray-400" /> My Orders
-                                    </button>
-
-                                    <div className="my-1 border-t border-gray-100" />
-
-                                    <button
-                                        onClick={handleLogout}
-                                        className="w-full text-left px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                                    >
-                                        <LogOut className="w-4 h-4" /> Logout Session
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* ROW 2: LOGO (LEFT) & SEARCH INPUT (RIGHT WITH SUBMIT BUTTON) */}
-                    <div className="flex items-center gap-2.5">
-                        <div onClick={() => navigate("/")} className="flex items-center gap-1.5 cursor-pointer select-none shrink-0">
-                            <div className="w-8 h-8 rounded-xl bg-gray-50 p-1 border border-gray-100 flex items-center justify-center shadow-2xs">
-                                <img src={Logo} alt="Logo" className="w-full h-full object-contain" />
-                            </div>
-                            <h1 className="text-sm font-black tracking-tight text-gray-900 leading-none">
-                                AVG <span style={{ color: '#A5CE00' }}>MART</span>
-                            </h1>
-                        </div>
-
-                        <form onSubmit={handleSearchSubmit} className="flex-1 relative flex items-center">
-                            <input
-                                type="text"
-                                value={navSearchQuery}
-                                onChange={(e) => setNavSearchQuery(e.target.value)}
-                                placeholder='Search products & groceries...'
-                                className="w-full bg-gray-50 border border-gray-200/80 focus:bg-white text-xs text-gray-900 placeholder-gray-400 rounded-xl py-2 pl-3 pr-14 outline-none font-medium shadow-2xs"
-                                onFocus={(e) => e.target.style.borderColor = '#A5CE00'}
-                                onBlur={(e) => e.target.style.borderColor = ''}
-                            />
-
-                            <div className="absolute right-1 flex items-center gap-1">
-                                {navSearchQuery && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setNavSearchQuery('')}
-                                        className="text-gray-400 p-1"
-                                    >
-                                        <X className="w-3.5 h-3.5" />
-                                    </button>
-                                )}
-
-                                {/* TAPPABLE MOBILE SEARCH BUTTON */}
-                                <button
-                                    type="submit"
-                                    className="p-1.5 bg-gray-900 hover:bg-black text-[#A5CE00] rounded-lg transition-colors cursor-pointer"
-                                    title="Search"
-                                >
-                                    <Search className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                {/* DESKTOP HEADER (MD & ABOVE) */}
-                <div className="hidden md:flex max-w-7xl mx-auto px-6 lg:px-8 py-3 items-center justify-between gap-8 relative">
-                    <div className="flex items-center gap-3 shrink-0">
-                        <div onClick={() => navigate("/")} className="flex items-center gap-2 cursor-pointer select-none group">
-                            <div className="w-9 h-9 rounded-xl bg-gray-50 p-1 border border-gray-100 flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform duration-300">
-                                <img src={Logo} alt="Logo" className="w-full h-full object-contain" />
-                            </div>
-                            <div className="flex flex-col">
-                                <h1 className="text-xl font-black tracking-tight text-gray-900 leading-none">
-                                    AVG <span style={{ color: '#A5CE00' }}>MART</span>
-                                </h1>
-                                <span className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">
-                                    Express Store
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <form onSubmit={handleSearchSubmit} className="flex-1 max-w-xl relative flex items-center group">
-                        <div className="absolute left-3.5 pointer-events-none text-gray-400 group-focus-within:text-gray-900 transition-colors">
-                            <Search className="w-4 h-4" />
-                        </div>
-                        <input
-                            type="text"
-                            value={navSearchQuery}
-                            onChange={(e) => setNavSearchQuery(e.target.value)}
-                            placeholder='Search products, groceries & essentials...'
-                            className="w-full bg-gray-50/90 border border-gray-200/80 hover:border-gray-300 focus:bg-white text-sm text-gray-900 placeholder-gray-400 rounded-2xl py-2.5 pl-10 pr-8 outline-none transition-all duration-200 font-medium shadow-2xs"
-                            onFocus={(e) => e.target.style.borderColor = '#A5CE00'}
-                            onBlur={(e) => e.target.style.borderColor = ''}
-                        />
-                        {navSearchQuery && (
-                            <button
-                                type="button"
-                                onClick={() => setNavSearchQuery('')}
-                                className="absolute right-3 text-gray-400 hover:text-gray-700 p-0.5 rounded-full"
-                            >
-                                <X className="w-3.5 h-3.5" />
+                            <button onClick={() => { setIsProfileMenuOpen(false); navigate("/profile"); }} className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-bold text-gray-700 hover:bg-gray-50">
+                                <User className="h-4 w-4 text-gray-400" /> Profile Dashboard
                             </button>
-                        )}
-                    </form>
-
-                    <div
-                        onClick={() => setIsLocationModalOpen(true)}
-                        className="flex items-center gap-2 bg-gray-50 hover:bg-gray-100/80 border border-gray-200/70 px-3 py-1.5 rounded-full cursor-pointer transition-all duration-200 group shrink-0"
-                    >
-                        <div className="relative flex items-center justify-center">
-                            <Zap className="w-3.5 h-3.5 fill-[#A5CE00] text-[#A5CE00]" />
-                            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" />
+                            <button onClick={() => { setIsProfileMenuOpen(false); navigate("/orders"); }} className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-bold text-gray-700 hover:bg-gray-50">
+                                <Package className="h-4 w-4 text-gray-400" /> My Orders
+                            </button>
+                            <div className="my-1 border-t border-gray-100" />
+                            <button onClick={handleLogout} className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-left text-xs font-bold text-rose-600 hover:bg-rose-50">
+                                <LogOut className="h-4 w-4" /> Logout Session
+                            </button>
                         </div>
-                        <div className="flex flex-col text-left">
-                            <span className="text-[9px] font-black uppercase tracking-wider text-gray-400 leading-none">Delivering to</span>
-                            <span className="text-xs font-extrabold text-gray-800 truncate max-w-[120px] lg:max-w-[160px] leading-tight group-hover:text-black">
-                                {isLocationLoading ? "Locating..." : userLocationText}
-                            </span>
-                        </div>
-                        <ChevronDown className="w-3.5 h-3.5 text-gray-400 group-hover:text-gray-700 transition-transform group-hover:translate-y-0.5" />
-                    </div>
+                    </>
+                )}
+            </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                        <div className="relative">
-                            {isLoggedIn ? (
-                                <button
-                                    onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-gray-700 hover:bg-gray-100/70 border border-transparent hover:border-gray-200 transition-all cursor-pointer"
-                                >
-                                    <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-black text-xs flex items-center justify-center uppercase shadow-2xs">
-                                        {userName.charAt(0)}
-                                    </div>
-                                    <span className="text-xs font-bold text-gray-800 max-w-[90px] truncate">{userName}</span>
-                                    <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-                                </button>
-                            ) : (
-                                <button
-                                    onClick={() => navigate("/login")}
-                                    className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-900 text-white hover:bg-black text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                                >
-                                    <User className="w-3.5 h-3.5" />
-                                    <span>Login</span>
-                                </button>
-                            )}
+            <button onClick={() => navigate("/cart")} className="relative flex cursor-pointer items-center gap-2 rounded-2xl bg-accent px-4 py-2.5 text-xs font-black text-gray-900 hover:opacity-90">
+                <ShoppingBag className="h-4 w-4" /> Cart
+                {isCartLoading ? (
+                    <span className="h-4 w-4 animate-pulse rounded-full bg-primary/30" />
+                ) : cartCount > 0 ? (
+                    <span className="min-w-[20px] rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] text-white">{cartCount}</span>
+                ) : null}
+            </button>
+        </div>
+    </div>
+</header>
 
-                            {isLoggedIn && isProfileMenuOpen && (
-                                <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-100 rounded-2xl shadow-xl py-2 z-50 animate-fadeIn">
-                                    <div className="px-4 py-2 border-b border-gray-100">
-                                        <p className="text-[10px] font-black uppercase text-gray-400">Signed in as</p>
-                                        <p className="text-xs font-extrabold text-gray-900 truncate">{userName}</p>
-                                    </div>
-
-                                    <button
-                                        onClick={() => { setIsProfileMenuOpen(false); navigate("/profile"); }}
-                                        className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                                    >
-                                        <User className="w-4 h-4 text-gray-400" /> Profile Dashboard
-                                    </button>
-
-                                    <button
-                                        onClick={() => { setIsProfileMenuOpen(false); navigate("/orders"); }}
-                                        className="w-full text-left px-4 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                                    >
-                                        <Package className="w-4 h-4 text-gray-400" /> My Orders
-                                    </button>
-
-                                    <div className="my-1 border-t border-gray-100" />
-
-                                    <button
-                                        onClick={handleLogout}
-                                        className="w-full text-left px-4 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                                    >
-                                        <LogOut className="w-4 h-4" /> Logout Session
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-
-                        <button
-                            onClick={() => navigate("/cart")}
-                            className="flex items-center gap-2 bg-gray-900 hover:bg-black text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer active:scale-95 relative"
-                        >
-                            <ShoppingBag className="w-4 h-4 text-[#A5CE00]" />
-                            <span>Cart</span>
-                            {isCartLoading ? (
-                                <span className="w-4 h-4 rounded-full bg-gray-700 animate-pulse" />
-                            ) : cartCount > 0 ? (
-                                <span className="bg-[#A5CE00] text-black text-[10px] font-black px-1.5 py-0.5 rounded-md min-w-[18px] text-center">
-                                    {cartCount}
-                                </span>
-                            ) : null}
+            {/* CATEGORY ICON BAR: scrolls away with the page so it does not eat screen space */}
+            <div className="border-b border-gray-100 bg-white font-sans">
+                <div className="relative mx-auto flex max-w-7xl items-center px-1 md:px-6">
+                    {canScrollLeft && (
+                        <button onClick={handlePrevCategoryScroll} aria-label="Previous categories" className="absolute left-1 z-10 hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-gray-900 shadow-lg ring-1 ring-black/10 md:flex">
+                            <ChevronLeft className="h-4 w-4" />
                         </button>
-                    </div>
-                </div>
-
-                {/* HORIZONTAL CATEGORY NAVIGATION BAR (DESKTOP ONLY) */}
-                <div className="hidden md:block border-t border-gray-100/80 bg-white/50 backdrop-blur-md">
-                    <div className="max-w-7xl mx-auto px-6 lg:px-8 flex items-center relative group">
-                        {canScrollLeft && (
-                            <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-r from-white via-white/80 to-transparent pr-6">
+                    )}
+                    <div ref={scrollContainerRef} onScroll={checkScrollPosition} className="flex flex-1 items-start gap-1 overflow-x-auto scroll-smooth pt-3 [scrollbar-width:none] md:gap-3 [&::-webkit-scrollbar]:hidden">
+                        {[{ id: 'all', name: 'All' }, ...categories].map((cat, index) => {
+                            const isAll = cat.id === 'all';
+                            const isSelected = isAll
+                                ? selectedCategory === 'All'
+                                : !!selectedCategory && [cat.name, cat.slug || cat.name].some((v) => norm(v) === norm(selectedCategory));
+                            const style = categoryStyle(cat.name, index);
+                            const Icon = isAll ? LayoutGrid : style.Icon;
+                            return (
                                 <button
-                                    onClick={handlePrevCategoryScroll}
-                                    className="p-1.5 rounded-xl bg-gray-900 hover:bg-black text-white transition-all cursor-pointer shadow-xs active:scale-90"
-                                    title="Previous Categories"
+                                    key={cat.id || cat.name}
+                                    onClick={() => handleCategorySelect(isAll ? null : cat)}
+                                    className={`group flex w-[72px] shrink-0 cursor-pointer flex-col items-center gap-1.5 border-b-[3px] pb-2 md:w-[84px] ${isSelected ? 'border-primary' : 'border-transparent'}`}
                                 >
-                                    <ChevronLeft className="w-3.5 h-3.5 text-[#A5CE00]" />
+                                    <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br transition duration-300 group-hover:-translate-y-1 group-hover:rotate-3 group-hover:shadow-md ${style.tile}`}>
+                                        <Icon strokeWidth={1.75} className={`h-6 w-6 ${style.icon}`} />
+                                    </span>
+                                    <span className={`line-clamp-2 text-center text-[11px] capitalize leading-tight ${isSelected ? 'font-black text-gray-900' : 'font-semibold text-gray-600'}`}>{cat.name}</span>
                                 </button>
-                            </div>
-                        )}
-
-                        <div
-                            ref={scrollContainerRef}
-                            onScroll={checkScrollPosition}
-                            className="flex items-center gap-3 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden py-2 text-xs font-bold text-gray-600 whitespace-nowrap flex-1 scroll-smooth"
-                        >
-                            <button
-                                onClick={() => handleCategorySelect('All')}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all cursor-pointer ${selectedCategory && selectedCategory.toLowerCase() === 'all'
-                                        ? 'bg-gray-900 text-white font-black shadow-2xs'
-                                        : 'hover:bg-gray-100 text-gray-700'
-                                    }`}
-                            >
-                                <LayoutGrid className="w-3.5 h-3.5" style={{ color: selectedCategory && selectedCategory.toLowerCase() === 'all' ? '#A5CE00' : 'currentColor' }} />
-                                <span>All Categories</span>
-                            </button>
-
-                            {isCategoriesLoading ? (
-                                Array.from({ length: 6 }).map((_, index) => (
-                                    <div key={index} className="h-7 w-20 bg-gray-100 rounded-xl animate-pulse" />
-                                ))
-                            ) : (
-                                categories.map((cat) => {
-                                    const isSelected = selectedCategory && selectedCategory.toLowerCase() === cat.name.toLowerCase();
-                                    return (
-                                        <button
-                                            key={cat.id || cat.name}
-                                            onClick={() => handleCategorySelect(cat.name)}
-                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl capitalize transition-all cursor-pointer ${isSelected
-                                                    ? 'bg-gray-900 text-white font-black shadow-2xs'
-                                                    : 'hover:bg-gray-100 text-gray-700'
-                                                }`}
-                                        >
-                                            <span style={{ color: isSelected ? '#A5CE00' : 'inherit' }}>
-                                                {getCategoryIcon(cat.name)}
-                                            </span>
-                                            <span>{cat.name}</span>
-                                        </button>
-                                    );
-                                })
-                            )}
-                        </div>
-
-                        {canScrollRight && (
-                            <div className="absolute right-0 top-0 bottom-0 z-10 flex items-center bg-gradient-to-l from-white via-white/80 to-transparent pl-6">
-                                <button
-                                    onClick={handleNextCategoryScroll}
-                                    className="p-1.5 rounded-xl bg-gray-900 hover:bg-black text-white transition-all cursor-pointer shadow-xs active:scale-90"
-                                    title="Next Categories"
-                                >
-                                    <ChevronRight className="w-3.5 h-3.5 text-[#A5CE00]" />
-                                </button>
-                            </div>
-                        )}
+                            );
+                        })}
+                        {isCategoriesLoading && Array.from({ length: 8 }).map((_, i) => <div key={i} className="mb-3 h-12 w-12 shrink-0 animate-pulse rounded-2xl bg-gray-100" />)}
                     </div>
+                    {canScrollRight && (
+                        <button onClick={handleNextCategoryScroll} aria-label="More categories" className="absolute right-1 z-10 hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-gray-900 shadow-lg ring-1 ring-black/10 md:flex">
+                            <ChevronRight className="h-4 w-4" />
+                        </button>
+                    )}
                 </div>
-            </header>
+            </div>
 
             {/* NATIVE APP BOTTOM NAVIGATION BAR (MOBILE ONLY) - EXPLORE REMOVED */}
             <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-lg border-t border-gray-200/80 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 py-1.5">
@@ -606,7 +365,7 @@ const Navbar = () => {
                             }`}
                     >
                         <div className={`p-1 rounded-xl ${location.pathname === '/' ? 'bg-gray-100' : ''}`}>
-                            <Home className="w-5 h-5" style={{ color: location.pathname === '/' ? '#A5CE00' : 'currentColor' }} />
+                            <Home className="w-5 h-5" style={{ color: location.pathname === '/' ? 'var(--color-primary)' : 'currentColor' }} />
                         </div>
                         <span className="text-[10px] leading-none">Home</span>
                     </button>
@@ -618,7 +377,7 @@ const Navbar = () => {
                             }`}
                     >
                         <div className={`p-1 rounded-xl ${location.pathname.startsWith('/products') || location.pathname === '/allproducts' ? 'bg-gray-100' : ''}`}>
-                            <Grid className="w-5 h-5" style={{ color: location.pathname.startsWith('/products') || location.pathname === '/allproducts' ? '#A5CE00' : 'currentColor' }} />
+                            <Grid className="w-5 h-5" style={{ color: location.pathname.startsWith('/products') || location.pathname === '/allproducts' ? 'var(--color-primary)' : 'currentColor' }} />
                         </div>
                         <span className="text-[10px] leading-none">Categories</span>
                     </button>
@@ -630,9 +389,9 @@ const Navbar = () => {
                             }`}
                     >
                         <div className={`p-1 rounded-xl relative ${location.pathname === '/cart' ? 'bg-gray-100' : ''}`}>
-                            <ShoppingBag className="w-5 h-5" style={{ color: location.pathname === '/cart' ? '#A5CE00' : 'currentColor' }} />
+                            <ShoppingBag className="w-5 h-5" style={{ color: location.pathname === '/cart' ? 'var(--color-primary)' : 'currentColor' }} />
                             {cartCount > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-[#A5CE00] text-black text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-white">
+                                <span className="absolute -top-1 -right-1 bg-primary text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-white">
                                     {cartCount}
                                 </span>
                             )}
@@ -682,7 +441,7 @@ const Navbar = () => {
                                 className="w-full flex items-center justify-between p-3 rounded-2xl bg-gray-50 hover:bg-gray-100 font-extrabold text-xs text-gray-800 transition-colors"
                             >
                                 <div className="flex items-center gap-3">
-                                    <Package className="w-4 h-4 text-[#A5CE00]" />
+                                    <Package className="w-4 h-4 text-primary" />
                                     <span>My Orders</span>
                                 </div>
                                 <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -693,7 +452,7 @@ const Navbar = () => {
                                 className="w-full flex items-center justify-between p-3 rounded-2xl bg-gray-50 hover:bg-gray-100 font-extrabold text-xs text-gray-800 transition-colors"
                             >
                                 <div className="flex items-center gap-3">
-                                    <User className="w-4 h-4 text-[#A5CE00]" />
+                                    <User className="w-4 h-4 text-primary" />
                                     <span>My Account & Details</span>
                                 </div>
                                 <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -713,7 +472,7 @@ const Navbar = () => {
                                 onClick={() => { setIsMobileMenuSheetOpen(false); navigate("/login"); }}
                                 className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-gray-900 text-white font-black text-xs shadow-sm"
                             >
-                                <User className="w-4 h-4 text-[#A5CE00]" />
+                                <User className="w-4 h-4 text-white" />
                                 <span>Login to Account</span>
                             </button>
                         )}
@@ -727,8 +486,8 @@ const Navbar = () => {
                     <div className="bg-white border border-gray-100 w-full max-w-md rounded-3xl p-6 relative space-y-5 shadow-2xl text-left animate-fadeIn">
                         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                             <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
-                                    <MapPin className="w-4 h-4 text-emerald-600" />
+                                <div className="w-8 h-8 rounded-xl bg-cream flex items-center justify-center">
+                                    <MapPin className="w-4 h-4 text-primary" />
                                 </div>
                                 <h3 className="text-sm font-black uppercase text-gray-900 tracking-wide">
                                     Select Delivery Location
@@ -768,8 +527,8 @@ const Navbar = () => {
                             <button
                                 onClick={() => requestLiveLocation(false)}
                                 disabled={isLocationLoading}
-                                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-gray-900 font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer active:scale-98 disabled:opacity-50"
-                                style={{ backgroundColor: '#A5CE00' }}
+                                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer active:scale-98 disabled:opacity-50"
+                                style={{ backgroundColor: 'var(--color-primary)' }}
                             >
                                 <Navigation className={`w-4 h-4 ${isLocationLoading ? 'animate-spin' : ''}`} />
                                 <span>{isLocationLoading ? 'Detecting Location...' : 'Use Current GPS Location'}</span>
@@ -809,11 +568,11 @@ const Navbar = () => {
                                             key={city}
                                             onClick={() => handleSelectManualLocation(city)}
                                             className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1 ${isCurrent
-                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 font-extrabold'
+                                                    ? 'bg-cream text-primary border-primary font-extrabold'
                                                     : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200/80'
                                                 }`}
                                         >
-                                            {isCurrent && <Check className="w-3 h-3 text-emerald-600" />}
+                                            {isCurrent && <Check className="w-3 h-3 text-primary" />}
                                             <span>{city}</span>
                                         </button>
                                     );

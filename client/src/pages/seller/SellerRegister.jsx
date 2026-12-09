@@ -1,27 +1,13 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
-  FaUser,
-  FaEnvelope,
-  FaPhone,
-  FaKey,
-  FaEye,
-  FaEyeSlash,
-  FaBuilding,
-  FaStore,
-  FaMapMarkerAlt,
-  FaTruck,
-  FaUniversity,
-  FaCreditCard,
-  FaCheck,
-  FaChevronRight,
-  FaChevronLeft,
-  FaCircleNotch,
-  FaTag,
-  FaFileUpload,
+  FaUser, FaEnvelope, FaPhone, FaKey, FaEye, FaEyeSlash, FaBuilding, FaStore, FaMapMarkerAlt,
+  FaTruck, FaUniversity, FaCreditCard, FaCheck, FaChevronRight, FaChevronLeft, FaTag,
+  FaFileUpload, FaCity, FaMap, FaMapPin, FaCode,
 } from "react-icons/fa";
-import Logo from "../../assets/logo.png";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
+import AuthLayout, { Field, SubmitButton, ErrorAlert } from "../../components/AuthLayout";
+import { ButtonCartLoader } from "../../components/EcommerceLoader";
 
 const STEPS = [
   { id: 1, label: "Account creation" },
@@ -31,8 +17,21 @@ const STEPS = [
   { id: 5, label: "Bank details" },
 ];
 
+const HERO = {
+  heading: "Sell your",
+  subheading: "products on",
+  highlight: "AVG MART.",
+  text: "Set up your seller account in five short steps.",
+  points: [
+    "Keep your PAN ready (GSTIN is optional)",
+    "Add your pickup address",
+    "Add your bank details for your account",
+  ],
+};
+
+const CONTROL = "w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 text-sm font-medium text-gray-900 outline-none transition focus:border-primary focus:bg-white focus:ring-4 focus:ring-primary/10";
+
 const SellerRegister = () => {
-  const cardRef = useRef(null);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -87,12 +86,6 @@ const SellerRegister = () => {
     }
   }, [searchParams]);
 
-  // 3D Tilt State
-  const [rotateX, setRotateX] = useState(0);
-  const [rotateY, setRotateY] = useState(0);
-  const [glowX, setGlowX] = useState(50);
-  const [glowY, setGlowY] = useState(50);
-
   const handleChange = (e) => {
     let { name, value } = e.target;
 
@@ -111,29 +104,6 @@ const SellerRegister = () => {
     if (e.target.files && e.target.files[0]) {
       setFormData({ ...formData, [e.target.name]: e.target.files[0] });
     }
-  };
-
-  const handleMouseMove = (e) => {
-    if (!cardRef.current) return;
-    const card = cardRef.current;
-    const box = card.getBoundingClientRect();
-    const centerX = box.left + box.width / 2;
-    const centerY = box.top + box.height / 2;
-    const rotateYVal = (e.clientX - centerX) / (box.width / 2);
-    const rotateXVal = (e.clientY - centerY) / (box.height / 2);
-
-    setRotateY(rotateYVal * 8);
-    setRotateX(-rotateXVal * 8);
-
-    const glowXPercentage = ((e.clientX - box.left) / box.width) * 100;
-    const glowYPercentage = ((e.clientY - box.top) / box.height) * 100;
-    setGlowX(glowXPercentage);
-    setGlowY(glowYPercentage);
-  };
-
-  const handleMouseLeave = () => {
-    setRotateX(0);
-    setRotateY(0);
   };
 
   const validateCurrentStep = () => {
@@ -196,6 +166,7 @@ const SellerRegister = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (currentStep < STEPS.length) return handleNext();
     if (!validateCurrentStep()) return;
 
     setIsSubmitting(true);
@@ -230,380 +201,88 @@ const SellerRegister = () => {
     }
   };
 
-  const progressPercentage = ((currentStep - 1) / (STEPS.length - 1)) * 100;
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 flex items-center justify-center p-4 md:p-8 relative overflow-hidden select-none perspective-1000">
-      <div
-        ref={cardRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{
-          transform: `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`,
-        }}
-        className="w-full max-w-4xl bg-white border border-gray-200/80 rounded-3xl p-6 md:p-10 preserve-3d relative z-10 group transition-colors duration-300"
-      >
-        <div
-          style={{
-            background: `radial-gradient(circle 400px at ${glowX}% ${glowY}%, rgba(165, 206, 0, 0.12), transparent)`,
-          }}
-          className="absolute inset-0 pointer-events-none rounded-3xl transition-opacity duration-300 opacity-0 group-hover:opacity-100"
-        />
+    <AuthLayout hero={HERO} title="Become a seller" subtitle={`Step ${currentStep} of ${STEPS.length}: ${STEPS[currentStep - 1].label}`} loading={isSubmitting} loadingText="Creating your store...">
+      <ol className="flex items-center">
+        {STEPS.map((step) => (
+          <li key={step.id} className={`flex items-center ${step.id > 1 ? "flex-1" : ""}`}>
+            {step.id > 1 && <span className={`mx-1.5 h-0.5 flex-1 rounded-full ${step.id <= currentStep ? "bg-accent" : "bg-primary/10"}`} />}
+            <span title={step.label} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-black ${
+              step.id < currentStep ? "bg-accent text-primary" : step.id === currentStep ? "bg-primary text-white ring-4 ring-primary/10" : "bg-primary-soft text-gray-400"
+            }`}>
+              {step.id < currentStep ? <FaCheck /> : step.id}
+            </span>
+          </li>
+        ))}
+      </ol>
 
-        {/* HEADER */}
-        <div className="flex flex-col items-center text-center space-y-2 mb-8 translate-z-3d">
-          <div className="w-12 h-12 bg-gray-50 border border-gray-100 rounded-2xl flex items-center justify-center p-2 shadow-xs group-hover:border-[#A5CE00] transition-all duration-300">
-            <img src={Logo} alt="AVG MART" className="w-full h-full object-contain" />
-          </div>
-          <h2 className="text-xl font-black uppercase tracking-tight text-gray-900">
-            AVG <span style={{ color: "#A5CE00" }}>MART</span>
-          </h2>
-          <h2 className="text-xl font-black uppercase tracking-wider text-[#0A224E]">
-            SELLER <span style={{ color: "#A5CE00" }}>ONBOARDING</span>
-          </h2>
-        </div>
+      <ErrorAlert message={errorMessage} />
 
-        {/* STEPPER TRACKER */}
-        <div className="mb-10 translate-z-3d">
-          <div className="relative w-full mb-6 px-2">
-            <div className="absolute top-3 left-0 right-0 h-[2px] bg-gray-200 z-0" />
-            <div
-              className="absolute top-3 left-0 h-[2px] transition-all duration-500 ease-out z-0"
-              style={{ width: `${progressPercentage}%`, backgroundColor: "#A5CE00" }}
-            />
-
-            <div className="relative z-10 flex justify-between items-start">
-              {STEPS.map((step) => {
-                const isCompleted = step.id < currentStep;
-                const isActive = step.id === currentStep;
-
-                return (
-                  <div key={step.id} className="flex flex-col items-center w-28 text-center group cursor-default">
-                    <div
-                      style={isCompleted ? { backgroundColor: "#A5CE00", borderColor: "#A5CE00" } : {}}
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-300 border ${
-                        isCompleted
-                          ? "text-[#0A224E]"
-                          : isActive
-                          ? "bg-white text-[#0A224E] border-[#0A224E] ring-4 ring-emerald-500/10 font-black"
-                          : "bg-gray-100 text-gray-400 border-gray-300"
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <FaCheck className="text-[10px]" />
-                      ) : isActive ? (
-                        <div className="w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: "#A5CE00" }} />
-                      ) : null}
-                    </div>
-
-                    <span
-                      className={`text-[10px] leading-tight font-semibold mt-2.5 transition-colors duration-300 ${
-                        isActive
-                          ? "text-[#0A224E] font-black"
-                          : isCompleted
-                          ? "text-gray-700 font-bold"
-                          : "text-gray-400"
-                      }`}
-                    >
-                      {step.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {errorMessage && (
-          <div className="mb-6 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold text-center translate-z-3d">
-            {errorMessage}
-          </div>
-        )}
-
-        {/* FORM CONTENT */}
-        <form onSubmit={handleSubmit} className="translate-z-3d">
+      <form onSubmit={handleSubmit} className="space-y-5">
           {currentStep === 1 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Full Name / Owner Name <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaUser className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="owner_name"
-                    required
-                    value={formData.owner_name}
-                    onChange={handleChange}
-                    placeholder="Muthu"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <Field id="owner_name" label="Owner name" Icon={FaUser} type="text" name="owner_name" value={formData.owner_name} onChange={handleChange} placeholder="Muthu" />
+              <Field id="phone" label="Phone number" Icon={FaPhone} type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="+91 98765 43210" />
+              <div className="sm:col-span-2">
+              <Field id="email" label="Email address" Icon={FaEnvelope} type="email" name="email" value={formData.email} onChange={handleChange} placeholder="seller@domain.com" />
+            </div>
+              <div className="sm:col-span-2">
+                <Field id="password" label="Password" Icon={FaKey} type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} placeholder="Create a password" right={
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Hide password" : "Show password"} className="cursor-pointer text-gray-400 hover:text-primary">
+                {showPassword ? <FaEyeSlash /> : <FaEye />}
+              </button>
+              } />
               </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Email Address <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaEnvelope className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="seller@domain.com"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Phone Number <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaPhone className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="phone"
-                    required
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="+91 98765 43210"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Password <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaKey className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    name="password"
-                    required
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder="••••••••••••"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-12 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 text-gray-400 hover:text-gray-700"
-                  >
-                    {showPassword ? <FaEyeSlash className="text-xs" /> : <FaEye className="text-xs" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Referral Code <span className="text-gray-400 font-normal lowercase">(optional)</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaTag className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="referral_code"
-                    value={formData.referral_code}
-                    onChange={handleChange}
-                    placeholder="Enter marketer referral code (e.g. MKT-8832)"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-32 py-3 text-xs outline-none font-bold text-gray-900 uppercase focus:border-[#0A224E] focus:bg-white"
-                  />
-                  {initialUrlRefCode && formData.referral_code === initialUrlRefCode && (
-                    <span className="absolute right-3 text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-md font-bold">
-                      Applied via Link
-                    </span>
-                  )}
-                </div>
+              <div className="sm:col-span-2">
+                <Field id="referral_code" label="Referral code (optional)" Icon={FaTag} type="text" name="referral_code" value={formData.referral_code} onChange={handleChange} placeholder="e.g. MKT-8832" required={false} className="uppercase"
+                  extra={initialUrlRefCode && formData.referral_code === initialUrlRefCode && <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Applied via link</span>}
+                />
               </div>
             </div>
           )}
-
           {currentStep === 2 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  PAN Number <span className="text-rose-500">*</span>{" "}
-                  <span className="text-gray-400 font-normal lowercase">(10 chars)</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaCreditCard className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="pan_number"
-                    required
-                    maxLength={10}
-                    value={formData.pan_number}
-                    onChange={handleChange}
-                    placeholder="ABCDE1234F"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 uppercase focus:border-[#0A224E] focus:bg-white tracking-widest"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  GSTIN Number <span className="text-gray-400 font-normal lowercase">(optional - 15 chars)</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaBuilding className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="gst_number"
-                    maxLength={15}
-                    value={formData.gst_number}
-                    onChange={handleChange}
-                    placeholder="22AAAAA0000A1Z5"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 uppercase focus:border-[#0A224E] focus:bg-white tracking-widest"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Upload GST Certificate{" "}
-                  <span className="text-gray-400 font-normal lowercase">(optional - PDF / Image)</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaFileUpload className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="file"
-                    name="gst_document"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    onChange={handleFileChange}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-2.5 text-xs outline-none font-bold text-gray-700 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-black file:bg-[#0A224E] file:text-white hover:file:opacity-90 cursor-pointer"
-                  />
-                </div>
-                {formData.gst_document && (
-                  <p className="text-[10px] text-emerald-600 font-bold pl-2">
-                    Selected file: {formData.gst_document.name}
-                  </p>
-                )}
-              </div>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+              <Field id="pan_number" label="PAN number (10 characters)" Icon={FaCreditCard} type="text" name="pan_number" value={formData.pan_number} onChange={handleChange} placeholder="ABCDE1234F" maxLength={10} className="uppercase tracking-widest" />
+            </div>
+              <div className="sm:col-span-2">
+              <Field id="gst_number" label="GSTIN (optional, 15 characters)" Icon={FaBuilding} type="text" name="gst_number" value={formData.gst_number} onChange={handleChange} placeholder="22AAAAA0000A1Z5" required={false} maxLength={15} className="uppercase tracking-widest" />
+            </div>
+              <label className="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed border-primary/20 bg-primary-soft p-4 hover:border-accent sm:col-span-2">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-accent"><FaFileUpload /></span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-primary">{formData.gst_document ? formData.gst_document.name : "Upload GST certificate"}</span>
+                  <span className="block text-xs text-gray-500">Optional, PDF or image</span>
+                </span>
+                <input type="file" name="gst_document" accept=".pdf,.jpg,.jpeg,.png" onChange={handleFileChange} className="sr-only" />
+              </label>
             </div>
           )}
-
           {currentStep === 3 && (
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Display Store Name <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaStore className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="store_name"
-                    required
-                    value={formData.store_name}
-                    onChange={handleChange}
-                    placeholder="Apex Digital Store"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Store Description <span className="text-gray-400 font-normal lowercase">(optional)</span>
-                </label>
-                <textarea
-                  name="store_description"
-                  rows="3"
-                  value={formData.store_description}
-                  onChange={handleChange}
-                  placeholder="Tell buyers what products your store specializes in..."
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white resize-none"
-                />
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+              <Field id="store_name" label="Store name" Icon={FaStore} type="text" name="store_name" value={formData.store_name} onChange={handleChange} placeholder="Apex Digital Store" />
+            </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="store_description" className="mb-1 block text-xs font-semibold text-gray-700">Store description (optional)</label>
+                <textarea id="store_description" name="store_description" rows="4" value={formData.store_description} onChange={handleChange} placeholder="Tell buyers what your store sells" className={`${CONTROL} resize-none px-4`} />
               </div>
             </div>
           )}
-
           {currentStep === 4 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Pickup Address / Hub Location <span className="text-rose-500">*</span>
-                </label>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+              <Field id="pickup_address" label="Pickup address" Icon={FaMapMarkerAlt} type="text" name="pickup_address" value={formData.pickup_address} onChange={handleChange} placeholder="Building no, street, area" />
+            </div>
+              <Field id="city" label="City" Icon={FaCity} type="text" name="city" value={formData.city} onChange={handleChange} placeholder="Bengaluru" />
+              <Field id="state" label="State" Icon={FaMap} type="text" name="state" value={formData.state} onChange={handleChange} placeholder="Karnataka" />
+              <Field id="pincode" label="Pincode" Icon={FaMapPin} type="text" name="pincode" value={formData.pincode} onChange={handleChange} placeholder="560001" inputMode="numeric" />
+              <div>
+                <label htmlFor="shipping_type" className="mb-1 block text-xs font-semibold text-gray-700">Shipping mode</label>
                 <div className="relative flex items-center">
-                  <FaMapMarkerAlt className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="pickup_address"
-                    required
-                    value={formData.pickup_address}
-                    onChange={handleChange}
-                    placeholder="Building No, Street Name, Industrial Area"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  City <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="city"
-                  required
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="Bengaluru"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  State <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="state"
-                  required
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="Karnataka"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Pincode <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="pincode"
-                  required
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  placeholder="560001"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Shipping Mode <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaTruck className="absolute left-4 text-gray-400 text-xs" />
-                  <select
-                    name="shipping_type"
-                    value={formData.shipping_type}
-                    onChange={handleChange}
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E]"
-                  >
+                  <FaTruck className="absolute left-4 text-sm text-gray-400" />
+                  <select id="shipping_type" name="shipping_type" value={formData.shipping_type} onChange={handleChange} className={`${CONTROL} pl-11 pr-3`}>
                     <option value="standard">AVG Logistics Fulfilled</option>
                     <option value="self">Self Ship / Local Express</option>
                   </select>
@@ -611,132 +290,37 @@ const SellerRegister = () => {
               </div>
             </div>
           )}
-
           {currentStep === 5 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Account Holder Name <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaUser className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="text"
-                    name="account_holder"
-                    required
-                    value={formData.account_holder}
-                    onChange={handleChange}
-                    placeholder="Suriya Anand / Apex Digital"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Bank Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="bank_name"
-                  required
-                  value={formData.bank_name}
-                  onChange={handleChange}
-                  placeholder="State Bank of India"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  IFSC Code <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="ifsc_code"
-                  required
-                  value={formData.ifsc_code}
-                  onChange={handleChange}
-                  placeholder="SBIN0001234"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-xs outline-none font-bold text-gray-900 uppercase focus:border-[#0A224E] focus:bg-white"
-                />
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-[#0A224E]">
-                  Bank Account Number <span className="text-rose-500">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <FaUniversity className="absolute left-4 text-gray-400 text-xs" />
-                  <input
-                    type="password"
-                    name="account_number"
-                    required
-                    value={formData.account_number}
-                    onChange={handleChange}
-                    placeholder="918237192837"
-                    className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-11 pr-4 py-3 text-xs outline-none font-bold text-gray-900 focus:border-[#0A224E] focus:bg-white"
-                  />
-                </div>
-              </div>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+              <Field id="account_holder" label="Account holder name" Icon={FaUser} type="text" name="account_holder" value={formData.account_holder} onChange={handleChange} placeholder="Name as per bank" />
+            </div>
+              <Field id="bank_name" label="Bank name" Icon={FaUniversity} type="text" name="bank_name" value={formData.bank_name} onChange={handleChange} placeholder="State Bank of India" />
+              <Field id="ifsc_code" label="IFSC code" Icon={FaCode} type="text" name="ifsc_code" value={formData.ifsc_code} onChange={handleChange} placeholder="SBIN0001234" className="uppercase" />
+              <div className="sm:col-span-2">
+              <Field id="account_number" label="Bank account number" Icon={FaCreditCard} type="password" name="account_number" value={formData.account_number} onChange={handleChange} placeholder="Account number" />
+            </div>
             </div>
           )}
 
-          {/* CONTROL BUTTONS */}
-          <div className="flex items-center justify-between gap-4 mt-8 pt-4 border-t border-gray-100">
-            {currentStep > 1 ? (
-              <button
-                type="button"
-                onClick={handleBack}
-                className="px-6 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs uppercase tracking-wider rounded-xl flex items-center gap-2 transition-all cursor-pointer"
-              >
-                <FaChevronLeft className="text-[10px]" />
-                <span>Back</span>
-              </button>
-            ) : (
-              <div />
-            )}
-
-            {currentStep < STEPS.length ? (
-              <button
-                type="button"
-                onClick={handleNext}
-                style={{ backgroundColor: "#A5CE00" }}
-                className="px-8 py-3.5 text-[#0A224E] font-black text-xs uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-md hover:brightness-95 transition-all cursor-pointer active:scale-98"
-              >
-                <span>Continue</span>
-                <FaChevronRight className="text-[10px]" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                style={{ backgroundColor: "#A5CE00" }}
-                className="px-8 py-3.5 disabled:opacity-50 text-[#0A224E] font-black text-xs uppercase tracking-wider rounded-xl flex items-center gap-2 shadow-md hover:brightness-95 transition-all cursor-pointer active:scale-98"
-              >
-                {isSubmitting ? (
-                  <FaCircleNotch className="animate-spin text-sm" />
-                ) : (
-                  <>
-                    <span>Submit & Onboard</span>
-                    <FaCheck className="text-xs" />
-                  </>
-                )}
-              </button>
-            )}
+        <div className="flex gap-3">
+          {currentStep > 1 && (
+            <button type="button" onClick={handleBack} className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 px-5 text-sm font-bold text-primary hover:bg-primary-soft">
+              <FaChevronLeft className="text-xs" /> Back
+            </button>
+          )}
+          <div className="flex-1">
+            <SubmitButton disabled={isSubmitting}>
+              {isSubmitting ? <ButtonCartLoader text="Submitting..." /> : currentStep < STEPS.length ? <><span>Continue</span><FaChevronRight className="text-xs" /></> : <><span>Submit application</span><FaCheck /></>}
+            </SubmitButton>
           </div>
-        </form>
-
-        <div className="mt-6 text-center border-t border-gray-100 pt-4">
-          <p className="text-xs text-gray-500 font-medium">
-            Already registered?{" "}
-            <Link to="/seller/login" className="text-[#0A224E] font-black hover:underline">
-              Seller Login
-            </Link>
-          </p>
         </div>
-      </div>
-    </div>
+      </form>
+
+      <p className="text-center text-sm text-gray-500">
+        Already registered? <Link to="/seller/login" className="font-bold text-primary hover:underline">Seller login</Link>
+      </p>
+    </AuthLayout>
   );
 };
 

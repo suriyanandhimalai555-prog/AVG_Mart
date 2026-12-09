@@ -1,186 +1,94 @@
-import React, { useState, useEffect } from "react";
-import { 
-  FaUserTie, 
-  FaSearch, 
-  FaEnvelope, 
-  FaPhone, 
-  FaMapMarkerAlt, 
-  FaTag, 
-  FaUsers, 
-  FaCircleNotch, 
-  FaCalendarAlt 
-} from "react-icons/fa";
-import { toast } from "react-hot-toast";
+import React, { useState, useEffect, useMemo } from 'react'
+import { UserRound, Search, Mail, Phone, MapPin, Tag, Users, Calendar, RefreshCw } from 'lucide-react'
+import { toast } from 'react-hot-toast'
+import Pagination, { usePagination } from '../../components/Pagination'
 
 const MarketersList = () => {
-  const [marketers, setMarketers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [marketers, setMarketers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
 
   const fetchMarketers = async () => {
     try {
-      setLoading(true);
-      const token = localStorage.getItem("token");
-
-      const response = await fetch(
-        `${import.meta.env.VITE_APP_BASE_URL}/api/marketer/all`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to fetch marketers.");
-
-      setMarketers(data.marketers || []);
+      setLoading(true)
+      const token = localStorage.getItem('token')
+      const response = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/marketer/all`, {
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message || 'Failed to fetch marketers.')
+      setMarketers(data.marketers || [])
     } catch (err) {
-      toast.error(err.message || "Something went wrong.");
+      toast.error(err.message || 'Something went wrong.')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
+  useEffect(() => { fetchMarketers() }, [])
 
-  useEffect(() => {
-    fetchMarketers();
-  }, []);
-
-  const filteredMarketers = marketers.filter((marketer) => {
-    const search = searchTerm.toLowerCase();
-    return (
-      marketer.name?.toLowerCase().includes(search) ||
-      marketer.email?.toLowerCase().includes(search) ||
-      marketer.phone?.includes(search) ||
-      marketer.city?.toLowerCase().includes(search) ||
-      marketer.referral_code?.toLowerCase().includes(search)
-    );
-  });
+  const filtered = useMemo(() => {
+    const s = searchTerm.toLowerCase()
+    return marketers.filter((m) =>
+      m.name?.toLowerCase().includes(s) || m.email?.toLowerCase().includes(s) || m.phone?.includes(s) ||
+      m.city?.toLowerCase().includes(s) || m.referral_code?.toLowerCase().includes(s))
+  }, [marketers, searchTerm])
+  const pg = usePagination(filtered, { size: 10, resetOn: [searchTerm] })
+  const totalReferred = marketers.reduce((n, m) => n + Number(m.total_referred_sellers || 0), 0)
 
   return (
-    <div className="p-4 md:p-8 bg-royal-dark min-h-screen text-white rounded-2xl">
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black uppercase tracking-wider text-white">
-            Marketers <span className="text-lime-400">Directory</span>
-          </h1>
-          <p className="text-xs text-white/50 mt-1">
-            Overview of all registered marketers and their referrals
-          </p>
+    <div className="min-h-screen space-y-6 text-slate-800">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">People & Money</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Marketers directory</h1>
+            <p className="mt-2 text-sm text-slate-300">All registered marketers and the sellers they referred.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:w-80">
+            {[['Marketers', marketers.length, 'text-white'], ['Sellers referred', totalReferred, 'text-lime-300']].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><p className={`text-2xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-slate-300">{l}</p></div>
+            ))}
+          </div>
         </div>
+      </section>
 
-        {/* Search Bar */}
-        <div className="relative w-full md:w-72">
-          <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 text-xs" />
-          <input
-            type="text"
-            placeholder="Search marketer, code, city..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-white/[0.03] border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white outline-none focus:border-lime-400/50 transition-colors"
-          />
+      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Search marketer, email, phone, city or code..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm placeholder:text-slate-400 focus:border-lime-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-200" />
         </div>
-      </div>
+        <button onClick={fetchMarketers} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</button>
+      </section>
 
-      {/* Main Content */}
       {loading ? (
-        <div className="flex flex-col items-center justify-center h-64 text-lime-400">
-          <FaCircleNotch className="animate-spin text-3xl mb-3" />
-          <p className="text-xs text-white/50">Fetching marketers data...</p>
-        </div>
-      ) : filteredMarketers.length === 0 ? (
-        <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-12 text-center text-white/40 text-sm">
-          No marketers found.
-        </div>
+        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Loading marketers...</div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center"><p className="text-lg font-extrabold text-slate-900">No marketers found</p></div>
       ) : (
-        <div className="bg-white/[0.02] border border-white/10 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-white/80">
-              <thead className="bg-white/5 uppercase tracking-wider text-[10px] text-lime-400 font-black border-b border-white/10">
-                <tr>
-                  <th className="py-4 px-6">Marketer Info</th>
-                  <th className="py-4 px-6">Contact Info</th>
-                  <th className="py-4 px-6">Referral Code</th>
-                  <th className="py-4 px-6 text-center">Sellers Referred</th>
-                  <th className="py-4 px-6">Joined Date</th>
-                </tr>
+        <>
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr><th className="px-5 py-3.5">Marketer</th><th className="px-5 py-3.5">Contact</th><th className="px-5 py-3.5">Referral code</th><th className="px-5 py-3.5 text-center">Sellers referred</th><th className="px-5 py-3.5">Joined</th></tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
-                {filteredMarketers.map((marketer) => (
-                  <tr
-                    key={marketer.id}
-                    className="hover:bg-white/[0.03] transition-colors"
-                  >
-                    {/* Marketer Name & City */}
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-lime-400/10 border border-lime-400/20 text-lime-400 flex items-center justify-center text-sm font-bold">
-                          <FaUserTie />
-                        </div>
-                        <div>
-                          <div className="font-bold text-white text-sm">
-                            {marketer.name}
-                          </div>
-                          <div className="flex items-center gap-1 text-[11px] text-white/40 mt-0.5">
-                            <FaMapMarkerAlt className="text-[10px]" />
-                            <span>{marketer.city}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Contact Info */}
-                    <td className="py-4 px-6 space-y-1">
-                      <div className="flex items-center gap-2 text-white/80">
-                        <FaEnvelope className="text-lime-400/60 text-[10px]" />
-                        <span>{marketer.email}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-white/50 text-[11px]">
-                        <FaPhone className="text-lime-400/60 text-[10px]" />
-                        <span>{marketer.phone}</span>
-                      </div>
-                    </td>
-
-                    {/* Referral Code */}
-                    <td className="py-4 px-6">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-lime-400/10 border border-lime-400/30 text-lime-400 font-mono font-bold tracking-wider text-xs">
-                        <FaTag className="text-[10px]" />
-                        <span>{marketer.referral_code}</span>
-                      </div>
-                    </td>
-
-                    {/* Total Referred Sellers */}
-                    <td className="py-4 px-6 text-center">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-white font-bold text-xs">
-                        <FaUsers className="text-lime-400 text-[11px]" />
-                        <span>{marketer.total_referred_sellers || 0}</span>
-                      </div>
-                    </td>
-
-                    {/* Joined Date */}
-                    <td className="py-4 px-6 text-white/50 text-[11px]">
-                      <div className="flex items-center gap-1.5">
-                        <FaCalendarAlt className="text-white/30 text-[10px]" />
-                        <span>
-                          {new Date(marketer.created_at).toLocaleDateString("en-IN", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </span>
-                      </div>
-                    </td>
+              <tbody className="divide-y divide-slate-100">
+                {pg.items.map((m) => (
+                  <tr key={m.id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-100 text-lime-700"><UserRound className="h-5 w-5" /></span><div><p className="font-bold text-slate-900">{m.name}</p><p className="flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3 w-3" />{m.city || '-'}</p></div></div></td>
+                    <td className="space-y-1 px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-slate-700"><Mail className="h-3 w-3 text-slate-400" />{m.email}</p><p className="flex items-center gap-1.5 text-slate-500"><Phone className="h-3 w-3 text-slate-400" />{m.phone}</p></td>
+                    <td className="px-5 py-4"><span className="inline-flex items-center gap-1.5 rounded-lg bg-lime-50 px-2.5 py-1 font-mono text-xs font-bold text-lime-800 ring-1 ring-lime-200"><Tag className="h-3 w-3" />{m.referral_code}</span></td>
+                    <td className="px-5 py-4 text-center"><span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800"><Users className="h-3 w-3 text-lime-600" />{m.total_referred_sellers || 0}</span></td>
+                    <td className="px-5 py-4 text-xs text-slate-500"><span className="flex items-center gap-1.5"><Calendar className="h-3 w-3 text-slate-400" />{new Date(m.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </div>
+          <Pagination pg={pg} label="marketers" />
+        </>
       )}
     </div>
-  );
-};
-
-export default MarketersList;
+  )
+}
+export default MarketersList
