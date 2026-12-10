@@ -124,6 +124,32 @@ const validateFields = async (body, { requireAll, current = null } = {}) => {
     return { error: 'Enter the product weight including packing.' };
   }
 
+  // GST % that is already included in the selling price (0 to 100, up to 2 decimals)
+  if (has('gstPercent')) {
+    if (body.gstPercent === '' || body.gstPercent === null) {
+      v.gstPercent = 0;
+    } else {
+      const g = toNum(body.gstPercent);
+      if (g === null || g < 0 || g > 100) return { error: 'GST must be a percentage between 0 and 100.' };
+      v.gstPercent = Math.round(g * 100) / 100;
+    }
+  }
+
+  // HSN code: 4, 6 or 8 digits. Optional unless PRODUCT_HSN_REQUIRED=true
+  if (has('hsnCode')) {
+    const h = String(body.hsnCode ?? '').replace(/\s+/g, '');
+    if (!h) {
+      if (requireAll && process.env.PRODUCT_HSN_REQUIRED === 'true') return { error: 'Enter the HSN code.' };
+      v.hsnCode = null;
+    } else if (!/^\d{4}(\d{2}(\d{2})?)?$/.test(h)) {
+      return { error: 'HSN code must be 4, 6 or 8 digits.' };
+    } else {
+      v.hsnCode = h;
+    }
+  } else if (requireAll && process.env.PRODUCT_HSN_REQUIRED === 'true') {
+    return { error: 'Enter the HSN code.' };
+  }
+
   if (has('sizes')) {
     const s = parseJsonArray(body.sizes, []);
     if (s === null) return { error: 'Variants could not be read.' };
@@ -149,6 +175,8 @@ const shapeProduct = (index, item, extra = {}) => ({
   sellerId: item.seller_id ?? item.sellerId,
   isApproved: item.is_approved ?? item.isApproved,
   weightGrams: item.weight_grams ?? item.weightGrams ?? null,
+  gstPercent: Number(item.gst_percent ?? item.gstPercent ?? 0),
+  hsnCode: item.hsn_code ?? item.hsnCode ?? null,
   ...extra,
 });
 
@@ -198,6 +226,8 @@ export const createProduct = async (req, res) => {
       isFeatured: value.isFeatured || false,
       sellerId: assignedSellerId,
       weightGrams: value.weightGrams ?? null,
+      gstPercent: value.gstPercent ?? 0,
+      hsnCode: value.hsnCode ?? null,
     });
 
     return res.status(201).json({ success: true, message: 'Product added successfully', product: newProduct });
@@ -465,6 +495,8 @@ export const updateProduct = async (req, res) => {
       images,
       isFeatured: value.isFeatured,
       weightGrams: value.weightGrams, // undefined keeps, null clears
+      gstPercent: value.gstPercent,   // undefined keeps
+      hsnCode: value.hsnCode,         // undefined keeps, null clears
     });
 
     return res.status(200).json({ success: true, message: 'Product updated successfully', product: updated });

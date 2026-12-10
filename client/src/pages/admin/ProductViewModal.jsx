@@ -23,6 +23,9 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
   const off = original > 0 && offer < original ? Math.round(((original - offer) / original) * 100) : 0
   const wg = Number(product.weight_grams ?? product.weightGrams)
   const weightLabel = Number.isFinite(wg) && wg >= 1 ? (wg >= 1000 ? `${+(wg / 1000).toFixed(3)} kg` : `${wg} g`) : null
+  const gst = Number(product.gst_percent ?? product.gstPercent ?? 0)
+  const hsn = product.hsn_code ?? product.hsnCode ?? ''
+  const gstAmount = offer > 0 ? Math.round((offer - offer / (1 + gst / 100)) * 100) / 100 : 0
   const images = Array.isArray(product.images) ? product.images : []
   const specs = Array.isArray(product.sizes) ? product.sizes.map(stripIdx) : []
 
@@ -95,6 +98,18 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
             <Scale className="h-4 w-4 text-sky-700" />
             <span className="text-slate-500">Weight with packing:</span>
             {weightLabel ? <b className="text-slate-900">{weightLabel}</b> : <span className="font-semibold text-amber-700">Not set (shipping uses the default)</span>}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+              <span className="block text-[11px] text-slate-500">GST (included in price)</span>
+              <b className="text-slate-900">{gst}%</b>
+              {gst > 0 && <span className="ml-1.5 text-xs text-slate-500">₹{gstAmount.toLocaleString('en-IN')}</span>}
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+              <span className="block text-[11px] text-slate-500">HSN code</span>
+              {hsn ? <b className="font-mono tracking-wider text-slate-900">{hsn}</b> : <span className="font-semibold text-amber-700">Not set</span>}
+            </div>
           </div>
 
           <div className="space-y-1.5">

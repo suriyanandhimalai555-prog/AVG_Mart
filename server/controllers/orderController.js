@@ -8,14 +8,8 @@ import {
   SELLER_COLUMNS_SQL,
   createShipmentsForOrder,
   retryShipmentsForOrder,
-  cancelCourierShipments,
+  cancelShipmentsForOrder,
 } from "../services/shypfyService.js";
-import {
-  syncOrderShipments,
-  decideCancellation,
-  CANCEL_REASONS,
-} from "../services/orderPolicyService.js";
-import { createRefundRecord, processRefund } from "../services/refundService.js";
 
 dotenv.config();
 
@@ -36,6 +30,36 @@ const transporter = nodemailer.createTransport({
     pass: process.env.EMAIL_PASS,
   },
 });
+
+// ==========================================
+// GST helpers (prices are GST-inclusive)
+// GST included = line total - line total / (1 + rate/100)
+// ==========================================
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
+const itemGst = (item) => {
+  const rate = Number(item.gst_percent ?? item.gstPercent ?? 0) || 0;
+  const lineTotal = Number(item.price || 0) * Number(item.quantity || 1);
+  const gstAmount = rate > 0 ? round2(lineTotal - lineTotal / (1 + rate / 100)) : 0;
+  return {
+    rate,
+    lineTotal: round2(lineTotal),
+    gstAmount,
+    taxable: round2(lineTotal - gstAmount),
+    hsn: item.hsn_code || item.hsnCode || null,
+  };
+};
+
+const computeGstSummary = (cartItems) => {
+  let gstTotal = 0;
+  let taxableTotal = 0;
+  for (const item of cartItems) {
+    const g = itemGst(item);
+    gstTotal += g.gstAmount;
+    taxableTotal += g.taxable;
+  }
+  return { gstTotal: round2(gstTotal), taxableTotal: round2(taxableTotal) };
+};
 
 // Fetch cart items joined with product and seller details (incl. Shypfy location alias)
 const getCartItemsWithSellerInfo = async (client, userId) => {
@@ -444,6 +468,7 @@ const sendOrderEmail = async (
   paymentMethod
 ) => {
   try {
+    const gstSummary = computeGstSummary(cartItems);
     const itemsListHtml = cartItems
       .map(
         (item, idx) => `
@@ -470,6 +495,11 @@ const sendOrderEmail = async (
         </td>
         <td style="padding: 14px 16px; font-size: 14px; color: #0A224E; font-weight: 700; text-align: right;">
           ₹${Number(item.price).toFixed(2)}
+          ${
+            itemGst(item).rate > 0
+              ? `<span style="display: block; font-size: 10px; color: #6B7280; font-weight: 500; margin-top: 2px;">GST ${itemGst(item).rate}% incl. ₹${itemGst(item).gstAmount.toFixed(2)}${itemGst(item).hsn ? ` · HSN ${itemGst(item).hsn}` : ""}</span>`
+              : ""
+          }
         </td>
       </tr>
     `
@@ -548,6 +578,18 @@ const sendOrderEmail = async (
                   <tr>
                     <td style="padding: 0 28px 32px 28px;">
                       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #0A224E; border-radius: 12px; padding: 20px;">
+                        ${
+                          gstSummary.gstTotal > 0
+                            ? `<tr>
+                          <td style="color: #CBD5E1; font-size: 12px; font-weight: 600; padding-bottom: 6px;">Taxable value</td>
+                          <td style="color: #CBD5E1; font-size: 13px; font-weight: 700; text-align: right; font-family: monospace; padding-bottom: 6px;">₹${gstSummary.taxableTotal.toFixed(2)}</td>
+                        </tr>
+                        <tr>
+                          <td style="color: #CBD5E1; font-size: 12px; font-weight: 600; padding-bottom: 10px;">GST (included in price)</td>
+                          <td style="color: #CBD5E1; font-size: 13px; font-weight: 700; text-align: right; font-family: monospace; padding-bottom: 10px;">₹${gstSummary.gstTotal.toFixed(2)}</td>
+                        </tr>`
+                            : ""
+                        }
                         <tr>
                           <td style="color: #FFFFFF; font-size: 14px; font-weight: 700; text-transform: uppercase;">Total Payable</td>
                           <td style="color: #A5CE00; font-size: 24px; font-weight: 900; text-align: right; font-family: monospace;">₹${Number(amount).toFixed(2)}</td>
@@ -590,40 +632,16 @@ export const getUserOrders = async (req, res) => {
         o.created_at,
         o.expected_delivery,
         o.dispatched_at,
+        o.delivered_at,
         COALESCE(
           (SELECT json_agg(json_build_object(
                     'seller_id', sh.seller_id,
                     'tracking_id', sh.tracking_id,
-                    'status', sh.status,
-                    'courier_status', sh.courier_status,
-                    'picked_at', sh.picked_at,
-                    'delivered_at', sh.delivered_at))
+                    'status', sh.status))
              FROM order_shipments sh
             WHERE sh.order_id = o.id::text),
           '[]'
         ) AS shipments,
-        COALESCE(
-          (SELECT json_agg(json_build_object(
-                    'id', r.id, 'status', r.status, 'items', r.items,
-                    'refund_amount', r.refund_amount, 'reason', r.reason,
-                    'admin_note', r.admin_note, 'created_at', r.created_at,
-                    'pickup_tracking', (SELECT string_agg(rs.tracking_id, ', ') FROM return_shipments rs
-                                         WHERE rs.return_id = r.id AND rs.tracking_id IS NOT NULL))
-                  ORDER BY r.id DESC)
-             FROM order_returns r WHERE r.order_id = o.id::text),
-          '[]'
-        ) AS returns,
-        COALESCE(
-          (SELECT json_agg(json_build_object(
-                    'kind', f.kind, 'amount', f.amount, 'status', f.status, 'method', f.method)
-                  ORDER BY f.id)
-             FROM order_refunds f WHERE f.order_id = o.id::text),
-          '[]'
-        ) AS refunds,
-        (o.payment_id = 'CASH_ON_DELIVERY') AS is_cod,
-        o.cancel_reason,
-        o.cancelled_at,
-        o.delivered_at,
         COALESCE(
           json_agg(
             json_build_object(
@@ -773,20 +791,7 @@ export const getAllCustomerOrders = async (req, res) => {
 export const updateOrderStatusByAdmin = async (req, res) => {
   try {
     const { orderId } = req.params;
-    const { status, expectedDelivery } = req.body;
-    // accepts ISO, "yyyy-mm-dd" or "dd/mm/yyyy" - never lets day/month swap silently
-    const toDate = (v) => {
-      if (v === undefined || v === null || v === "") return v;
-      const m = String(v).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(.*)$/);
-      const d = m ? new Date(`${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}${m[4] || ""}`) : new Date(v);
-      return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-    };
-    const dispatchedDate = toDate(req.body.dispatchedDate);
-    let deliveredDate = toDate(req.body.deliveredDate);
-    // marking an order Delivered with no usable date = delivered now
-    if (String(status || "").toLowerCase().includes("deliver") && !deliveredDate) {
-      deliveredDate = new Date().toISOString();
-    }
+    const { status, expectedDelivery, dispatchedDate, deliveredDate } = req.body;
 
     let updateQuery = `UPDATE orders SET status = $1`;
     const queryParams = [status];
@@ -846,75 +851,88 @@ export const getLiveShypfyTracking = async (req, res) => {
   }
 };
 
-// Customer cancellation (Amazon / Flipkart rule):
-//   allowed ONLY while no package has been picked up by the courier.
-//   order of operations is chosen so money never moves for an order that is not cancelled:
-//     1. lock order, verify live courier status
-//     2. cancel the courier bookings (abort if any cannot be cancelled)
-//     3. restock + mark Cancelled + write the refund row   (one DB transaction)
-//     4. only AFTER commit: send the Razorpay refund
 export const cancelOrder = async (req, res) => {
   const client = await pool.connect();
-  let refundRow = null;
   try {
     const { orderId } = req.params;
     const userId = req.user.id;
-    const reason = String(req.body?.reason || "").trim().slice(0, 300);
-
-    if (!reason) {
-      return res.status(400).json({ message: "Please select a reason for cancelling." });
-    }
-    if (!CANCEL_REASONS.includes(reason) && reason.length < 3) {
-      return res.status(400).json({ message: "Please select a valid cancellation reason." });
-    }
 
     await client.query("BEGIN");
 
-    const { rows: orderRows } = await client.query(
-      `SELECT o.* FROM orders o
-        WHERE o.id::text = $1::text AND o.user_id::text = $2::text
-        FOR UPDATE OF o;`,
-      [String(orderId), String(userId)]
-    );
+    const orderQuery = `
+      SELECT o.*, u.email, u.name 
+      FROM orders o
+      LEFT JOIN users u ON u.id = o.user_id
+      WHERE o.id::text = $1::text AND o.user_id::text = $2::text
+      FOR UPDATE OF o;
+    `;
+    const { rows: orderRows } = await client.query(orderQuery, [
+      String(orderId),
+      String(userId),
+    ]);
+
     if (orderRows.length === 0) {
       await client.query("ROLLBACK");
       return res.status(404).json({ message: "Order not found or unauthorized." });
     }
-    const order = orderRows[0];
 
-    // live courier check (this is what decides "picked up or not")
-    const shipments = await syncOrderShipments(order);
-    const verdict = decideCancellation({ order, shipments });
-    if (!verdict.allowed) {
+    const order = orderRows[0];
+    const currentStatus = (order.status || "").toLowerCase();
+
+    if (currentStatus.includes("cancel")) {
       await client.query("ROLLBACK");
-      return res
-        .status(verdict.retry ? 503 : 409)
-        .json({ message: verdict.reason, code: "CANCEL_NOT_ALLOWED" });
+      return res.status(400).json({ message: "Order is already cancelled." });
     }
 
-    // cancel the courier bookings; if the courier refuses, the parcel is probably already picked
-    const courier = await cancelCourierShipments(shipments);
-    if (courier.failed.length > 0) {
+    if (
+      currentStatus.includes("dispatch") ||
+      currentStatus.includes("deliver") ||
+      currentStatus.includes("transit") ||
+      currentStatus.includes("shipped")
+    ) {
       await client.query("ROLLBACK");
-      return res.status(409).json({
-        message:
-          "We couldn't cancel the shipment with the courier - it may have just been picked up. " +
-          "Please try again, or request a return after delivery.",
-        code: "COURIER_CANCEL_FAILED",
+      return res.status(400).json({
+        message: "Order cannot be cancelled as it is already dispatched or in transit.",
       });
     }
 
-    // package rows that never reached the courier must not be booked later by a retry
-    await client.query(
-      `UPDATE order_shipments SET status = 'cancelled', updated_at = NOW()
-        WHERE order_id::text = $1::text AND status IN ('pending', 'failed', 'location_missing');`,
-      [String(order.id)]
-    );
+    try {
+      await cancelShipmentsForOrder(order); // cancels every seller's package
+    } catch (shypfyErr) {
+      console.error("Shypfy cancellation error (non-fatal):", shypfyErr.message);
+    }
 
-    const { rows: orderItems } = await client.query(
-      "SELECT product_id, quantity FROM order_items WHERE order_id::text = $1::text;",
-      [String(order.id)]
-    );
+    let refundInfo = null;
+    if (
+      order.payment_id &&
+      order.payment_id !== "CASH_ON_DELIVERY" &&
+      typeof razorpayInstance !== "undefined"
+    ) {
+      try {
+        const refundAmount = Math.round(Number(order.total_price || 0) * 100);
+        if (refundAmount > 0) {
+          refundInfo = await razorpayInstance.payments.refund(order.payment_id, {
+            amount: refundAmount,
+            speed: "optimum",
+            notes: {
+              reason: "User requested order cancellation",
+              order_id: String(order.id),
+            },
+          });
+          console.log("Razorpay Refund Initiated:", refundInfo.id);
+        }
+      } catch (refundErr) {
+        console.error(
+          "Razorpay Refund Error (Non-fatal):",
+          refundErr.message || refundErr
+        );
+      }
+    }
+
+    const itemsQuery =
+      "SELECT product_id, quantity FROM order_items WHERE order_id::text = $1::text;";
+    const { rows: orderItems } = await client.query(itemsQuery, [String(orderId)]);
+
     for (const item of orderItems) {
       if (item.product_id) {
         await client.query(
@@ -925,49 +943,20 @@ export const cancelOrder = async (req, res) => {
     }
 
     await client.query(
-      `UPDATE orders SET status = 'Cancelled', cancel_reason = $2, cancelled_at = NOW()
-        WHERE id::text = $1::text;`,
-      [String(order.id), reason]
+      "UPDATE orders SET status = 'Cancelled' WHERE id::text = $1::text;",
+      [String(orderId)]
     );
-
-    const isCod = !order.payment_id || order.payment_id === "CASH_ON_DELIVERY";
-    if (!isCod && Number(order.total_price) > 0) {
-      refundRow = await createRefundRecord(client, {
-        orderId: order.id,
-        kind: "cancellation",
-        amount: Number(order.total_price),
-        method: "razorpay",
-        paymentId: order.payment_id,
-      });
-    }
 
     await client.query("COMMIT");
 
-    // money moves only now, after the cancellation is safely stored
-    let refund = null;
-    if (refundRow) {
-      try {
-        refund = await processRefund(refundRow.id);
-      } catch (refundErr) {
-        console.error("Refund processing error (order IS cancelled, retry from admin):", refundErr);
-      }
-    }
-
     return res.status(200).json({
       message: "Order cancelled successfully.",
-      refund: refundRow
-        ? {
-            amount: Number(order.total_price),
-            status: refund?.status || "pending",
-            note:
-              refund?.status === "failed"
-                ? "Your refund could not be sent automatically. Our team will process it manually."
-                : "Refund initiated to your original payment method. It usually takes 5-7 business days.",
-          }
-        : { note: "No payment was collected, so nothing needs to be refunded." },
+      refundDetails: refundInfo
+        ? "Refund initiated via payment gateway."
+        : "Order status updated to cancelled.",
     });
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK");
     console.error("Cancel Order Error Breakdown:", error);
     return res
       .status(500)
@@ -976,7 +965,6 @@ export const cancelOrder = async (req, res) => {
     client.release();
   }
 };
-
 // Admin: re-send failed / location_missing packages of an order to Shypfy
 export const retryOrderShipments = async (req, res) => {
   try {

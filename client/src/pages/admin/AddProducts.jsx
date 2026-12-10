@@ -228,7 +228,9 @@ const AddProducts = () => {
       offer, orig,
       stock: Number(p.count ?? 0),
       off: orig > offer && orig > 0 ? Math.round(((orig - offer) / orig) * 100) : 0,
-      weight: weightText(p)
+      weight: weightText(p),
+      gst: Number(p.gst_percent ?? p.gstPercent ?? 0),
+      hsn: p.hsn_code ?? p.hsnCode ?? ''
     }
   }
 
@@ -249,7 +251,7 @@ const AddProducts = () => {
   )
 
   const GridCard = (p) => {
-    const { m, live, featured, offer, orig, stock, off, weight } = info(p)
+    const { m, live, featured, offer, orig, stock, off, weight, gst, hsn } = info(p)
     return (
       <article key={p.id} className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10">
         <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
@@ -283,6 +285,11 @@ const AddProducts = () => {
 
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
             <Scale className="h-3.5 w-3.5" />{weight ? `${weight} packed` : <span className="font-semibold text-amber-600">Weight not set</span>}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span className="font-semibold text-slate-700">GST {gst}%</span>
+            {hsn ? <span>HSN {hsn}</span> : <span className="font-semibold text-amber-600">HSN not set</span>}
           </div>
 
           {m.isSellerProduct && (
@@ -354,6 +361,7 @@ const AddProducts = () => {
         const offer = Number(p.offer_price ?? p.offerPrice ?? 0)
         const orig = Number(p.original_price ?? p.originalPrice ?? 0)
         const grams = Number(p.weight_grams ?? p.weightGrams)
+        const gst = Number(p.gst_percent ?? p.gstPercent ?? 0)
         return {
           'Product ID': p.id,
           'Product Name': p.name || '',
@@ -361,6 +369,9 @@ const AddProducts = () => {
           'Description': p.description || '',
           'MRP (₹)': orig,
           'Offer Price (₹)': offer,
+          'GST %': gst,
+          'GST Included (₹)': Math.round((offer - offer / (1 + gst / 100)) * 100) / 100,
+          'HSN Code': p.hsn_code ?? p.hsnCode ?? '',
           'Discount %': orig > offer && orig > 0 ? Math.round(((orig - offer) / orig) * 100) : 0,
           'Stock': Number(p.count ?? 0),
           'Weight (g)': Number.isFinite(grams) ? grams : '',
@@ -381,6 +392,7 @@ const AddProducts = () => {
       const ws = XLSX.utils.json_to_sheet(rows)
       ws['!cols'] = [
         { wch: 11 }, { wch: 32 }, { wch: 16 }, { wch: 45 }, { wch: 10 }, { wch: 14 },
+        { wch: 8 }, { wch: 16 }, { wch: 12 },
         { wch: 11 }, { wch: 8 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 9 },
         { wch: 10 }, { wch: 22 }, { wch: 20 }, { wch: 9 }, { wch: 15 }, { wch: 26 },
         { wch: 40 }, { wch: 50 }

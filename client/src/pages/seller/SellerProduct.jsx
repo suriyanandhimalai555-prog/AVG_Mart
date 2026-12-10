@@ -141,6 +141,8 @@ const SellerProduct = () => {
     const orig = Number(p.original_price ?? p.originalPrice ?? 0)
     const stock = Number(p.count ?? 0)
     const off = orig > offer && orig > 0 ? Math.round(((orig - offer) / orig) * 100) : 0
+    const gst = Number(p.gst_percent ?? p.gstPercent ?? 0)
+    const hsn = p.hsn_code ?? p.hsnCode ?? ''
     const wg = Number(p.weight_grams ?? p.weightGrams)
     const weightLabel = Number.isFinite(wg) && wg >= 1 ? (wg >= 1000 ? `${+(wg / 1000).toFixed(3)} kg` : `${wg} g`) : null
     return (
@@ -170,6 +172,7 @@ const SellerProduct = () => {
               {off > 0 && <span className="text-[11px] font-semibold text-emerald-700">{off}% off</span>}
               <span className="ml-auto font-mono text-[11px] text-slate-500">{weightLabel || 'No weight'}</span>
             </div>
+            <p className="text-[11px] text-slate-500"><span className="font-semibold text-slate-700">GST {gst}%</span> · {hsn ? `HSN ${hsn}` : <span className="font-semibold text-amber-600">HSN not set</span>}</p>
           </div>
         </div>
         <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">

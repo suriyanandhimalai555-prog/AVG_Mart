@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Layers, ImagePlus, X, Star, IndianRupee, Palette, Ruler, FileText, Upload, Scale } from 'lucide-react'
+import { Layers, ImagePlus, X, Star, IndianRupee, Palette, Ruler, FileText, Upload, Scale, Percent, Hash } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 import { splitAttributes, parseProductVariants, authHeaders, IMG_IDX } from '../../utils/variants'
@@ -48,6 +48,8 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
   const [description, setDescription] = useState('')
   const [originalPrice, setOriginalPrice] = useState('')
   const [offerPrice, setOfferPrice] = useState('')
+  const [gstPercent, setGstPercent] = useState('') // GST % already included in the price
+  const [hsnCode, setHsnCode] = useState('')
   const [branchPrice, setBranchPrice] = useState('')
   const [count, setCount] = useState('')
   const [featured, setFeatured] = useState(false)
@@ -74,6 +76,8 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
       setDescription(product.description || '')
       setOriginalPrice(product.original_price ?? product.originalPrice ?? '')
       setOfferPrice(product.offer_price ?? product.offerPrice ?? '')
+      setGstPercent(product.gst_percent ?? product.gstPercent ?? '')
+      setHsnCode(product.hsn_code ?? product.hsnCode ?? '')
       setBranchPrice(product.branch_admin_price ?? product.branchAdminPrice ?? '')
       setCount(product.count ?? '')
       setFeatured(Boolean(product.is_featured ?? product.isFeatured))
@@ -90,7 +94,7 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
       setOptionPick(Object.fromEntries(v.options.map((o) => [o, true])))
       setSpecValues(v.specs)
     } else {
-      setName(''); setCategory(''); setSubCategory(''); setDescription(''); setOriginalPrice(''); setOfferPrice('')
+      setName(''); setCategory(''); setSubCategory(''); setDescription(''); setOriginalPrice(''); setOfferPrice(''); setGstPercent(''); setHsnCode('')
       setBranchPrice(''); setCount(''); setFeatured(false); setWeight(''); setWeightUnit('g')
       setKept([]); setOrigImages([]); setColorPick({}); setColorOrigIdx({}); setOptionPick({}); setSpecValues({})
     }
@@ -133,6 +137,11 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
   const off = Number(offerPrice), orig = Number(originalPrice)
   const discount = orig > 0 && off > 0 && off < orig ? Math.round(((orig - off) / orig) * 100) : 0
 
+  const gst = gstPercent === '' ? 0 : Number(gstPercent)
+  const gstOk = Number.isFinite(gst) && gst >= 0 && gst <= 100
+  const gstAmount = off > 0 && gstOk ? Math.round((off - off / (1 + gst / 100)) * 100) / 100 : 0
+  const hsnOk = hsnCode === '' || /^\d{4}(\d{2}(\d{2})?)?$/.test(hsnCode)
+
   const addGeneral = async (e) => {
     const files = Array.from(e.target.files || [])
     e.target.value = ''
@@ -156,6 +165,8 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
     if (!category) return toast.error('Select a category.')
     if (!(orig > 0) || !(off > 0)) return toast.error('Enter original and offer price.')
     if (off > orig) return toast.error('Offer price cannot be higher than the original price.')
+    if (!gstOk) return toast.error('GST must be between 0 and 100.')
+    if (!hsnOk) return toast.error('HSN code must be 4, 6 or 8 digits.')
     if (count === '' || Number(count) < 0 || !Number.isInteger(Number(count))) return toast.error('Stock must be a whole number (0 or more).')
     if (!weightOk) return toast.error('Enter the product weight including its packing (1 g to 100 kg).')
     if (totalImages === 0) return toast.error('Upload at least one product image.')
@@ -193,6 +204,8 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
     fd.append('description', description.trim())
     fd.append('originalPrice', String(orig))
     fd.append('offerPrice', String(off))
+    fd.append('gstPercent', String(gst))
+    fd.append('hsnCode', hsnCode)
     fd.append('branchAdminPrice', String(Number(branchPrice) || 0))
     fd.append('count', String(Number(count)))
     fd.append('weightGrams', String(weightGrams))
@@ -302,13 +315,27 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
         </Card>
 
         <Card icon={<IndianRupee className="h-4 w-4" />} title="Pricing & stock">
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             <Field label="Original price ₹ *"><input type="number" min="0" className={`${inputCls} font-mono`} value={originalPrice} onChange={(e) => setOriginalPrice(e.target.value)} placeholder="2499" /></Field>
             <Field label="Offer price ₹ *" hint={discount ? `${discount}% off` : undefined}><input type="number" min="0" className={`${inputCls} font-mono`} value={offerPrice} onChange={(e) => setOfferPrice(e.target.value)} placeholder="1899" /></Field>
+            <Field label="GST %" hint={gstOk && gst > 0 && gstAmount > 0 ? `₹${gstAmount.toLocaleString('en-IN')} included in price` : 'Included in the price'}>
+              <div className="relative">
+                <Percent className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input type="number" min="0" max="100" step="0.01" inputMode="decimal" className={`${inputCls} pr-9 font-mono ${gstOk ? '' : 'border-red-400'}`} value={gstPercent} onChange={(e) => setGstPercent(e.target.value)} placeholder="18" />
+              </div>
+            </Field>
             <Field label="Branch price ₹"><input type="number" min="0" className={`${inputCls} font-mono`} value={branchPrice} onChange={(e) => setBranchPrice(e.target.value)} placeholder="1350" /></Field>
             <Field label="Stock *"><input type="number" min="0" className={`${inputCls} font-mono`} value={count} onChange={(e) => setCount(e.target.value)} placeholder="50" /></Field>
           </div>
           {off > orig && orig > 0 && <p className="text-xs font-semibold text-red-600">Offer price is higher than the original price.</p>}
+
+          <Field label="HSN code" hint={hsnOk ? '4, 6 or 8 digits. Printed on the GST invoice.' : undefined}>
+            <div className="relative">
+              <Hash className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input type="text" inputMode="numeric" maxLength={8} className={`${inputCls} pl-9 font-mono tracking-wider ${hsnOk ? '' : 'border-red-400'}`} value={hsnCode} onChange={(e) => setHsnCode(e.target.value.replace(/\D/g, ''))} placeholder="19059090" />
+            </div>
+            {!hsnOk && <span className="block text-[11px] font-semibold text-red-600">HSN code must be 4, 6 or 8 digits.</span>}
+          </Field>
 
           <div className="rounded-xl border border-sky-200 bg-sky-50 p-3.5">
             <div className="flex flex-wrap items-end gap-3">

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import {
     ArrowLeft, ShoppingBag, Star, MessageSquare, Calendar, User, Plus,
-    Minus, Share2, ChevronRight, RefreshCw, X, ChevronLeft, PackageX, Search
+    Minus, Share2, ChevronRight, RefreshCw, X, ChevronLeft, PackageX, Search, BadgeCheck
 } from 'lucide-react'
 import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
@@ -481,6 +481,15 @@ const ProductDetailView = () => {
                                     </span>
                                 )}
                             </div>
+
+                            {/* TAX NOTE */}
+                            <p className="-mt-3 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
+                                <BadgeCheck className="h-4 w-4" />
+                                Inclusive of all taxes
+                                {/* {Number(product.gstPercent ?? product.gst_percent) > 0 && (
+                                    <span className="font-semibold text-gray-400">· GST {Number(product.gstPercent ?? product.gst_percent)}% included</span>
+                                )} */}
+                            </p>
 
                             {/* DESCRIPTION */}
                             <p className="text-xs sm:text-xs text-gray-600 leading-relaxed font-medium">

@@ -75,7 +75,9 @@ export const SELLER_COLUMNS_SQL = `
   s.gst_number  AS seller_gst_number,
   s.shypfy_pickup_alias,
   s.shypfy_return_alias,
-  p.weight_grams AS product_weight_grams
+  p.weight_grams AS product_weight_grams,
+  p.gst_percent AS gst_percent,
+  p.hsn_code    AS hsn_code
 `;
 
 
@@ -195,8 +197,25 @@ export const buildShypfyPayload = ({
   const safeItems = Array.isArray(items) && items.length > 0 ? items : [{}];
 
   const totalQty = safeItems.reduce((s, it) => s + posInt(it.quantity, 1), 0);
+  // ---- GST (product prices are GST-inclusive) ----
+  // GST in a line = line total - line total / (1 + rate/100)
+  const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const lineGst = (it) => {
+    const rate = Number(it.gst_percent ?? it.gstPercent ?? 0) || 0;
+    const line = money(it.price, 1) * posInt(it.quantity, 1);
+    return { rate, gst: rate > 0 ? r2(line - line / (1 + rate / 100)) : 0 };
+  };
+
+  // Printed by Shypfy in the "Product" column of the label.
   const productsDesc = text(
-    safeItems.map((it) => `${text(it.name, "Product")} (${posInt(it.quantity, 1)})`).join(", "),
+    safeItems
+      .map((it) => {
+        const g = lineGst(it);
+        const hsn = clean(it.hsn_code ?? it.hsnCode);
+        const tax = g.rate > 0 ? ` GST ${g.rate}% incl Rs.${g.gst.toFixed(2)}` : "";
+        return `${text(it.name, "Product")} (${posInt(it.quantity, 1)})${tax}${hsn ? ` HSN ${hsn}` : ""}`;
+      })
+      .join(", "),
     "General Merchandise"
   );
   const itemsSum = safeItems.reduce(
@@ -205,8 +224,8 @@ export const buildShypfyPayload = ({
   );
 
   const totalVal = money(amount, itemsSum);
-  const taxableVal = money(Math.round((totalVal / 1.18) * 100) / 100, totalVal);
-  const taxVal = Math.max(0, Math.round((totalVal - taxableVal) * 100) / 100);
+  const taxVal = Math.min(r2(safeItems.reduce((s, it) => s + lineGst(it).gst, 0)), totalVal);
+  const taxableVal = money(r2(totalVal - taxVal), totalVal);
 
   // ---- seller / pickup side ----
   const sellerName = text(
@@ -226,6 +245,7 @@ export const buildShypfyPayload = ({
   );
   const sellerGst = clean(seller?.seller_gst_number || process.env.SHYPFY_SELLER_GST);
   const sellerAddress = [pickupStreet, pickupCity, pickupState, pickupPin].join(", ");
+
 
   // ---- buyer / drop side ----
   const dropStreet = text(addressObj?.street_name || addressObj?.streetName, "Main Road");
