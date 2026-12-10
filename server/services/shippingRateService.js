@@ -1,16 +1,16 @@
 // server/services/shippingRateService.js
-// Shipping cost (pickup pincode -> drop pincode) from Shypfy  POST /data/v3/serviceability
+// Shipping cost (pickup pincode -> drop pincode) from Shypfy
+//   POST https://api.shypfy.com/api/v2/pricing/estimate      (B2C Shipping Pricing Estimate API)
 //
-// Request  : pickupPincode, dropPincode, length, width, height (cm), weight (grams),
-//            paymentType (COD | Prepaid), invoiceAmount, codAmount (COD only) -- all strings
-// Response : one entry per courier group, each with
-//            forwardDeliveredCharges.totalForwardDeliveredEstimate
-//            reverseDeliveredCharges.totalReverseDeliveredCharges
-//            rtoDeliveredCharges.totalRTODeliveredEstimate, tat {min,max}
+// Request (all NUMBERS, serviceType a string):
+//   { length, width, height (cm), weight (grams), pickupPincode, dropPincode,
+//     serviceType: "SURFACE", invoiceAmount }
+// The API has no COD / reverse parameters, so one estimate is used for forward,
+// COD and return legs. The response shape is not documented, so normaliseRates()
+// reads it defensively and the failure path returns the raw reply in `debug`.
 import axios from "axios";
 import { pool } from "../config/db.js";
 import {
-  SHYPFY_BASE,
   HTTP_TIMEOUT_MS,
   clean,
   posInt,
@@ -19,6 +19,7 @@ import {
   packageWeightGrams,
   groupItemsBySeller,
   SELLER_COLUMNS_SQL,
+  packageDimensionsCm,
 } from "./shypfyService.js";
 
 const CACHE_MS = 10 * 60 * 1000;
@@ -41,78 +42,109 @@ export const packageSpec = () => ({
   height: posInt(process.env.SHYPFY_DEFAULT_HEIGHT_CM, 10),
 });
 
-/** Find the courier list in whatever shape Shypfy returns it. */
+const PRICING_URL = () =>
+  clean(process.env.SHYPFY_PRICING_URL) || "https://api.shypfy.com/api/v2/pricing/estimate";
+const SERVICE_TYPE = () => clean(process.env.SHYPFY_SERVICE_TYPE).toUpperCase() || "SURFACE";
+
+/** Find the list of options in whatever shape Shypfy returns it. */
 const findList = (data) => {
   if (Array.isArray(data)) return data;
   if (!data || typeof data !== "object") return [];
-  for (const k of ["data", "result", "results", "couriers", "courierPartners", "serviceability", "response"]) {
+  for (const k of ["data", "result", "results", "couriers", "courierPartners", "rates", "estimates", "pricing", "response"]) {
     const v = data[k];
     if (Array.isArray(v)) return v;
     if (v && typeof v === "object") { const inner = findList(v); if (inner.length) return inner; }
   }
   return [];
 };
+
 const pick = (o, ...keys) => { for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
+const keyOf = (o, name) => Object.keys(o).find((x) => x.toLowerCase() === name.toLowerCase());
+const TOTAL_KEYS = [
+  "totalCharges", "totalCharge", "total_charges", "totalShippingCharges", "totalShippingCharge",
+  "totalForwardDeliveredEstimate", "totalEstimate", "estimatedCharges", "estimatedCharge", "estimatedPrice",
+  "shippingCharges", "shippingCharge", "shippingCost", "grandTotal", "totalAmount", "total",
+  "price", "rate", "charges", "charge", "amount", "cost",
+];
+
+/** Total charge in one option / response object (number or null). */
+const findTotal = (o, depth = 0) => {
+  if (o === null || o === undefined || depth > 4) return null;
+  if (typeof o !== "object") return num(o);
+  if (Array.isArray(o)) return null;
+  for (const k of TOTAL_KEYS) {
+    const key = keyOf(o, k);
+    if (key !== undefined) { const v = findTotal(o[key], depth + 1); if (v !== null) return v; }
+  }
+  for (const k of ["data", "result", "response", "pricing", "estimate"]) {
+    const key = keyOf(o, k);
+    if (key !== undefined && o[key] && typeof o[key] === "object") { const v = findTotal(o[key], depth + 1); if (v !== null) return v; }
+  }
+  // last resort: any numeric field whose name looks like a charge
+  for (const [k, v] of Object.entries(o)) {
+    if (/total|charge|price|rate|cost|amount/i.test(k) && !/pincode|weight|tax|gst|cod/i.test(k)) {
+      const n = typeof v === "object" ? null : num(v);
+      if (n !== null) return n;
+    }
+  }
+  return null;
+};
+
+const findNum = (o, re) => {
+  if (!o || typeof o !== "object") return null;
+  for (const [k, v] of Object.entries(o)) if (re.test(k) && typeof v !== "object") { const n = num(v); if (n !== null) return n; }
+  for (const v of Object.values(o)) if (v && typeof v === "object" && !Array.isArray(v)) { const n = findNum(v, re); if (n !== null) return n; }
+  return null;
+};
 
 /** Pure: normalise Shypfy's reply into options + cheapest forward / reverse. */
 export const normaliseRates = (data) => {
-  const list = findList(data);
-  const options = list
-    .map((o) => {
-      const f = pick(o, "forwardDeliveredCharges", "forwardCharges") || {};
-      const rv = pick(o, "reverseDeliveredCharges", "reverseCharges") || {};
-      const rto = pick(o, "rtoDeliveredCharges", "rtoCharges") || {};
-      return {
-        courier: clean(pick(o, "courierGroup", "courierName", "courier", "name")) || "Courier",
-        tat_min: o.tat?.min ?? null,
-        tat_max: o.tat?.max ?? null,
-        forward: {
-          freight: r2(num(f.forwardFreight)),
-          fuel: r2(num(f.forwardFuelSurcharge)),
-          cod: r2(num(f.codCharges)),
-          tax: r2(num(f.deliveredTotalTax)),
-          total: r2(num(pick(f, "totalForwardDeliveredEstimate", "total"))),
-        },
-        reverse: {
-          freight: r2(num(rv.reverseFreight)),
-          fuel: r2(num(rv.reverseFuelSurcharge)),
-          tax: r2(num(rv.reverseTotalTax)),
-          total: r2(num(pick(rv, "totalReverseDeliveredCharges", "total"))),
-        },
-        rto_total: r2(num(pick(rto, "totalRTODeliveredEstimate", "total"))),
-      };
-    });
-  // keep a courier even if only some charges parsed; drop only rows with nothing at all
-  const usable = options.filter((o) => o.forward.total !== null || o.reverse.total !== null || o.rto_total !== null);
-
-  const cheapestBy = (pickFn) =>
-    usable.filter((o) => pickFn(o) !== null).sort((a, b) => pickFn(a) - pickFn(b))[0] || null;
-
+  let list = findList(data);
+  if (!list.length && data && typeof data === "object") list = [data]; // single-estimate reply
+  const options = list.map((o) => {
+    const total = r2(findTotal(o));
+    const tat = o?.tat || o?.deliveryTime || {};
+    return {
+      courier: clean(pick(o, "courierGroup", "courierName", "courier", "carrier", "serviceType", "name")) || "Shypfy",
+      tat_min: tat.min ?? o?.minDays ?? o?.estimatedDeliveryDays ?? null,
+      tat_max: tat.max ?? o?.maxDays ?? o?.estimatedDeliveryDays ?? null,
+      forward: {
+        freight: r2(findNum(o, /freight/i)),
+        fuel: r2(findNum(o, /fuel/i)),
+        cod: r2(findNum(o, /^cod/i)),
+        tax: r2(findNum(o, /tax|gst/i)),
+        total,
+      },
+      // the pricing API has no separate reverse / RTO price: reuse the same estimate
+      reverse: { freight: null, fuel: null, tax: null, total },
+      rto_total: total,
+    };
+  });
+  const usable = options.filter((o) => o.forward.total !== null && o.forward.total >= 0);
+  const cheapest = usable.slice().sort((a, b) => a.forward.total - b.forward.total)[0] || null;
   return {
     serviceable: usable.length > 0,
     options: usable,
-    cheapest_forward: cheapestBy((o) => o.forward.total),
-    cheapest_reverse: cheapestBy((o) => o.reverse.total),
+    cheapest_forward: cheapest,
+    cheapest_reverse: cheapest,
     raw_count: list.length,
   };
 };
 
 /** One Shypfy rate call. Never throws: returns {serviceable:false,error} on failure. */
-export const getRate = async ({ pickupPincode, dropPincode, isCod = false, invoiceAmount = 1, codAmount, spec: specOverride }) => {
-  const pickup = String(pinNumber(pickupPincode));
-  const drop = String(pinNumber(dropPincode));
+export const getRate = async ({ pickupPincode, dropPincode, isCod = false, invoiceAmount = 1, spec: specOverride }) => {
+  const pickup = pinNumber(pickupPincode);
+  const drop = pinNumber(dropPincode);
   const spec = { ...packageSpec(), ...(specOverride || {}) };
-  const invoice = Math.max(1, Math.round(Number(invoiceAmount) || 1));
   const body = {
+    length: Number(spec.length),
+    width: Number(spec.width),
+    height: Number(spec.height),
+    weight: Number(spec.weight),
     pickupPincode: pickup,
     dropPincode: drop,
-    length: String(spec.length),
-    width: String(spec.width),
-    height: String(spec.height),
-    weight: String(spec.weight),
-    paymentType: isCod ? "COD" : "Prepaid",
-    invoiceAmount: String(invoice),
-    ...(isCod ? { codAmount: String(Math.min(49999, Math.max(0, Math.round(Number(codAmount ?? invoice))))) } : {}),
+    serviceType: SERVICE_TYPE(),
+    invoiceAmount: Math.max(1, Math.round((Number(invoiceAmount) || 1) * 100) / 100),
   };
 
   const key = JSON.stringify(body);
@@ -121,16 +153,14 @@ export const getRate = async ({ pickupPincode, dropPincode, isCod = false, invoi
 
   try {
     const token = await getShypfyAuthToken();
-    if (!token) return { serviceable: false, error: "Shypfy login failed (check SHYPFY_* env)", pickup, drop };
-    const resp = await httpPost(`${SHYPFY_BASE}/data/v3/serviceability`, body, {
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    if (!token) return { serviceable: false, error: "Shypfy login failed (check SHYPFY_* env)", pickup: String(pickup), drop: String(drop) };
+    const resp = await httpPost(PRICING_URL(), body, {
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
       timeout: HTTP_TIMEOUT_MS,
     });
-    const value = { ...normaliseRates(resp.data), pickup, drop };
+    const value = { ...normaliseRates(resp.data), pickup: String(pickup), drop: String(drop), is_cod: !!isCod };
     if (!value.serviceable) {
-      value.error = value.raw_count > 0
-        ? "Shypfy returned couriers but their charges could not be read (see debug below)"
-        : "Shypfy returned no courier for this pickup/drop pincode pair";
+      value.error = "Shypfy returned no shipping charge for this pickup/drop pincode pair";
       value.debug = { http_status: resp.status, request: body, response: resp.data };
       console.warn("[Rates] not serviceable", JSON.stringify(value.debug).slice(0, 1500));
       return value; // do not cache failures
@@ -140,9 +170,9 @@ export const getRate = async ({ pickupPincode, dropPincode, isCod = false, invoi
   } catch (err) {
     const d = err.response?.data;
     const msg = (typeof d === "string" ? d : d?.message || d?.error || err.message) || "Rate lookup failed";
-    console.error("[Rates] Shypfy serviceability error:", d || err.message);
+    console.error("[Rates] Shypfy pricing error:", err.response?.status, d || err.message);
     return {
-      serviceable: false, error: String(msg).slice(0, 300), pickup, drop,
+      serviceable: false, error: String(msg).slice(0, 300), pickup: String(pickup), drop: String(drop),
       debug: { http_status: err.response?.status ?? null, request: body, response: d ?? err.message },
     };
   }
@@ -176,7 +206,7 @@ export const quoteCart = async ({ userId, addressId, isCod = false }) => {
       const weight = packageWeightGrams(g.items);
       const rate = await getRate({
         pickupPincode: from, dropPincode: address.pincode, isCod, invoiceAmount: invoice,
-        spec: { weight },
+        spec: { weight, ...packageDimensionsCm(g.items) },
       });
       return {
         seller_key: g.sellerKey,
@@ -184,6 +214,7 @@ export const quoteCart = async ({ userId, addressId, isCod = false }) => {
         from_pincode: rate.pickup, from_city: g.seller?.seller_city || null,
         to_pincode: rate.drop, to_city: address.city,
         weight_grams: weight,
+        dimensions_cm: packageDimensionsCm(g.items),
         items: g.items.map((i) => ({ name: i.name, quantity: i.quantity })),
         serviceable: rate.serviceable,
         courier: rate.cheapest_forward?.courier || null,
@@ -194,12 +225,22 @@ export const quoteCart = async ({ userId, addressId, isCod = false }) => {
     })
   );
   const total = r2(packages.reduce((s, p) => s + (p.charge?.total || 0), 0));
+  const all = packages.every((p) => p.serviceable);
+
+  // Optional flat charge used only when Shypfy cannot quote (set SHIPPING_FALLBACK_CHARGE in .env)
+  const fbRaw = String(process.env.SHIPPING_FALLBACK_CHARGE ?? "").trim();
+  const fb = fbRaw === "" ? NaN : Number(fbRaw);
+  const hasFallback = Number.isFinite(fb) && fb >= 0;
+
   return {
     packages,
     total_shipping: total,
-    all_serviceable: packages.every((p) => p.serviceable),
-    // true when the order total is NOT increased: AVG Mart pays the courier
-    included_in_price: true,
+    all_serviceable: all,
+    // What the customer pays for delivery (added to the order total).
+    // null = could not be calculated, the order must not be placed.
+    payable_shipping: all ? total : hasFallback ? r2(fb) : null,
+    used_fallback: !all && hasFallback,
+    included_in_price: false,
   };
 };
 
@@ -227,7 +268,7 @@ export const quoteOrder = async (orderId) => {
     groupItemsBySeller(items).map(async (g) => {
       const invoice = g.items.reduce((s, i) => s + Number(i.price || 0) * Number(i.quantity || 1), 0);
       const weight = packageWeightGrams(g.items);
-      const rate = await getRate({ pickupPincode: sellerPin(g.seller), dropPincode: order.pincode, isCod, invoiceAmount: invoice, spec: { weight } });
+      const rate = await getRate({ pickupPincode: sellerPin(g.seller), dropPincode: order.pincode, isCod, invoiceAmount: invoice, spec: { weight, ...packageDimensionsCm(g.items) } });
       return {
         seller_key: g.sellerKey, seller_name: g.seller?.store_name || "AVG Mart", weight_grams: weight,
         from_pincode: rate.pickup, to_pincode: rate.drop,
@@ -254,7 +295,7 @@ export const quoteReturn = async (returnId) => {
       const from = parse(r.pickup), to = parse(r.drop_to), items = parse(r.items);
       const invoice = (Array.isArray(items) ? items : []).reduce((s, i) => s + Number(i.price || 0) * Number(i.quantity || 1), 0);
       const weight = packageWeightGrams(Array.isArray(items) ? items : []);
-      const rate = await getRate({ pickupPincode: to.pin, dropPincode: from.pin, isCod: false, invoiceAmount: invoice, spec: { weight } });
+      const rate = await getRate({ pickupPincode: to.pin, dropPincode: from.pin, isCod: false, invoiceAmount: invoice, spec: { weight, ...packageDimensionsCm(Array.isArray(items) ? items : []) } });
       // Shypfy prices the reverse leg from the seller (warehouse) pincode: pickup=seller, drop=customer.
       return {
         shipment_id: r.id, seller_key: r.seller_key, weight_grams: weight,

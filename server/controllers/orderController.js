@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import nodemailer from "nodemailer";
 import axios from "axios";
 import { pool } from "../config/db.js";
+import { quoteCart } from "../services/shippingRateService.js";
 import {
   SELLER_COLUMNS_SQL,
   createShipmentsForOrder,
@@ -61,6 +62,27 @@ const computeGstSummary = (cartItems) => {
   return { gstTotal: round2(gstTotal), taxableTotal: round2(taxableTotal) };
 };
 
+// Delivery charge the customer pays = Shypfy courier estimate (pickup PIN -> drop PIN) for every seller package.
+// Always computed on the server, never trusted from the browser.
+const getShippingCharge = async (userId, addressId, isCod) => {
+  const quote = await quoteCart({ userId, addressId, isCod });
+  if (quote.payable_shipping === null || quote.payable_shipping === undefined) {
+    const first = quote.packages.find((p) => !p.serviceable);
+    throw Object.assign(
+      new Error(
+        first?.error
+          ? `Delivery charge could not be calculated: ${first.error}`
+          : "Delivery charge could not be calculated for this address."
+      ),
+      { status: 400 }
+    );
+  }
+  return round2(quote.payable_shipping);
+};
+
+const cartSubtotalOf = (items) =>
+  round2(items.reduce((s, i) => s + Number(i.price || 0) * Number(i.quantity || 1), 0));
+
 // Fetch cart items joined with product and seller details (incl. Shypfy location alias)
 const getCartItemsWithSellerInfo = async (client, userId) => {
   const query = `
@@ -91,11 +113,23 @@ export const createRazorpayOrder = async (req, res) => {
       });
     }
 
-    let rawAmount = req.body?.amount;
-    if (typeof rawAmount === "string") {
-      rawAmount = rawAmount.replace(/[^\d.]/g, "");
+    console.log("[createRazorpayOrder v2] body:", JSON.stringify(req.body));
+    const addressId = req.body?.address_id;
+    if (!addressId) {
+      return res.status(400).json({ message: "Please select a delivery address." });
     }
-    const numericAmount = Number(rawAmount);
+
+    const { rows: cartRows } = await pool.query(
+      "SELECT price, quantity FROM cart WHERE user_id::text = $1::text;",
+      [String(req.user.id)]
+    );
+    if (cartRows.length === 0) {
+      return res.status(400).json({ message: "Your cart is empty." });
+    }
+
+    const subtotal = cartSubtotalOf(cartRows);
+    const shippingCharge = await getShippingCharge(req.user.id, addressId, false);
+    const numericAmount = round2(subtotal + shippingCharge);
 
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       return res.status(400).json({
@@ -120,9 +154,12 @@ export const createRazorpayOrder = async (req, res) => {
     return res.status(200).json({
       ...order,
       key_id: razorpayKeyId,
+      subtotal,
+      shipping_charge: shippingCharge,
     });
   } catch (error) {
     console.error("Razorpay Order Generation Error:", error);
+    if (error.status) return res.status(error.status).json({ message: error.message });
     return res.status(500).json({
       message:
         error?.error?.description ||
@@ -140,7 +177,6 @@ export const verifyRazorpayPayment = async (req, res) => {
       razorpay_payment_id,
       razorpay_signature,
       address_id,
-      amount,
     } = req.body;
 
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !address_id) {
@@ -176,6 +212,11 @@ export const verifyRazorpayPayment = async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(400).json({ message: "Cannot checkout an empty cart." });
     }
+
+    // Amount actually paid = the Razorpay order we created (cart subtotal + delivery charge)
+    const rzpOrder = await razorpayInstance.orders.fetch(razorpay_order_id);
+    const amount = round2(Number(rzpOrder.amount) / 100);
+    const shippingCharge = Math.max(0, round2(amount - cartSubtotalOf(cartItems)));
 
     for (const item of cartItems) {
       const productRes = await client.query(
@@ -231,8 +272,8 @@ export const verifyRazorpayPayment = async (req, res) => {
     const assignedBranchNodeId = branchRows.length > 0 ? branchRows[0].node_id : null;
 
     const insertOrderQuery = `
-      INSERT INTO orders (id, user_id, address_id, total_price, payment_id, branch_node_id, status)
-      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *;
+      INSERT INTO orders (id, user_id, address_id, total_price, payment_id, branch_node_id, status, shipping_charge)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
     `;
     await client.query(insertOrderQuery, [
       razorpay_order_id,
@@ -242,11 +283,12 @@ export const verifyRazorpayPayment = async (req, res) => {
       razorpay_payment_id,
       assignedBranchNodeId,
       "Preparing",
+      shippingCharge,
     ]);
 
     const insertItemQuery = `
-      INSERT INTO order_items (order_id, product_id, name, price, quantity, image, selected_size)
-      VALUES ($1, $2, $3, $4, $5, $6, $7);
+      INSERT INTO order_items (order_id, product_id, name, price, quantity, image, selected_size, gst_percent, hsn_code)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
     `;
     for (const item of cartItems) {
       const productSize = item.selected_size || item.size || null;
@@ -259,6 +301,8 @@ export const verifyRazorpayPayment = async (req, res) => {
         item.quantity,
         item.image,
         productSize,
+        Number(item.gst_percent || 0),
+        item.hsn_code || null,
       ]);
     }
 
@@ -288,7 +332,8 @@ export const verifyRazorpayPayment = async (req, res) => {
         addressObj,
         cartItems,
         amount,
-        "Online Payment"
+        "Online Payment",
+        shippingCharge
       );
     }
 
@@ -309,11 +354,14 @@ export const verifyRazorpayPayment = async (req, res) => {
 export const createCodOrder = async (req, res) => {
   const client = await pool.connect();
   try {
-    const { address_id, amount } = req.body;
+    const { address_id } = req.body;
 
-    if (!address_id || !amount) {
-      return res.status(400).json({ message: "Address ID and order amount are required." });
+    if (!address_id) {
+      return res.status(400).json({ message: "Please select a delivery address." });
     }
+
+    // delivery charge (Shypfy estimate) is calculated on the server before the order is created
+    const shippingCharge = await getShippingCharge(req.user.id, address_id, true);
 
     await client.query("BEGIN");
 
@@ -327,6 +375,8 @@ export const createCodOrder = async (req, res) => {
       await client.query("ROLLBACK");
       return res.status(400).json({ message: "Cannot checkout an empty cart." });
     }
+
+    const amount = round2(cartSubtotalOf(cartItems) + shippingCharge); // items + delivery
 
     for (const item of cartItems) {
       const productRes = await client.query(
@@ -384,8 +434,8 @@ export const createCodOrder = async (req, res) => {
     const codOrderId = `COD_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
 
     const insertOrderQuery = `
-      INSERT INTO orders (id, user_id, address_id, total_price, payment_id, branch_node_id, status)
-      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *;
+      INSERT INTO orders (id, user_id, address_id, total_price, payment_id, branch_node_id, status, shipping_charge)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *;
     `;
     await client.query(insertOrderQuery, [
       codOrderId,
@@ -395,11 +445,12 @@ export const createCodOrder = async (req, res) => {
       "CASH_ON_DELIVERY",
       assignedBranchNodeId,
       "Preparing",
+      shippingCharge,
     ]);
 
     const insertItemQuery = `
-      INSERT INTO order_items (order_id, product_id, name, price, quantity, image, selected_size)
-      VALUES ($1, $2, $3, $4, $5, $6, $7);
+      INSERT INTO order_items (order_id, product_id, name, price, quantity, image, selected_size, gst_percent, hsn_code)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
     `;
     for (const item of cartItems) {
       const productSize = item.selected_size || item.size || null;
@@ -412,6 +463,8 @@ export const createCodOrder = async (req, res) => {
         item.quantity,
         item.image,
         productSize,
+        Number(item.gst_percent || 0),
+        item.hsn_code || null,
       ]);
     }
 
@@ -441,7 +494,8 @@ export const createCodOrder = async (req, res) => {
         addressObj,
         cartItems,
         amount,
-        "Cash on Delivery"
+        "Cash on Delivery",
+        shippingCharge
       );
     }
 
@@ -452,6 +506,7 @@ export const createCodOrder = async (req, res) => {
   } catch (error) {
     await client.query("ROLLBACK");
     console.error("COD Order Placement Error:", error);
+    if (error.status) return res.status(error.status).json({ message: error.message });
     return res.status(500).json({ message: "Failed to place COD order." });
   } finally {
     client.release();
@@ -465,7 +520,8 @@ const sendOrderEmail = async (
   addressObj,
   cartItems,
   amount,
-  paymentMethod
+  paymentMethod,
+  shippingCharge = 0
 ) => {
   try {
     const gstSummary = computeGstSummary(cartItems);
@@ -587,6 +643,14 @@ const sendOrderEmail = async (
                         <tr>
                           <td style="color: #CBD5E1; font-size: 12px; font-weight: 600; padding-bottom: 10px;">GST (included in price)</td>
                           <td style="color: #CBD5E1; font-size: 13px; font-weight: 700; text-align: right; font-family: monospace; padding-bottom: 10px;">₹${gstSummary.gstTotal.toFixed(2)}</td>
+                        </tr>`
+                            : ""
+                        }
+                        ${
+                          Number(shippingCharge) > 0
+                            ? `<tr>
+                          <td style="color: #CBD5E1; font-size: 12px; font-weight: 600; padding-bottom: 10px;">Delivery charges</td>
+                          <td style="color: #CBD5E1; font-size: 13px; font-weight: 700; text-align: right; font-family: monospace; padding-bottom: 10px;">₹${Number(shippingCharge).toFixed(2)}</td>
                         </tr>`
                             : ""
                         }

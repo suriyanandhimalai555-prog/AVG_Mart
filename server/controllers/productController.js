@@ -124,6 +124,21 @@ const validateFields = async (body, { requireAll, current = null } = {}) => {
     return { error: 'Enter the product weight including packing.' };
   }
 
+  // Packed size of ONE unit in cm (used for the courier package size + shipping charges)
+  for (const [key, label] of [['lengthCm', 'Length'], ['widthCm', 'Width'], ['heightCm', 'Height']]) {
+    if (has(key)) {
+      if (body[key] === '' || body[key] === null) {
+        v[key] = null;
+      } else {
+        const d = toNum(body[key]);
+        if (d === null || d <= 0 || d > 500) return { error: `${label} must be between 0.1 and 500 cm.` };
+        v[key] = Math.round(d * 10) / 10;
+      }
+    } else if (requireAll && process.env.PRODUCT_DIMENSIONS_REQUIRED === 'true') {
+      return { error: 'Enter the product length, width and height (cm).' };
+    }
+  }
+
   // GST % that is already included in the selling price (0 to 100, up to 2 decimals)
   if (has('gstPercent')) {
     if (body.gstPercent === '' || body.gstPercent === null) {
@@ -175,6 +190,9 @@ const shapeProduct = (index, item, extra = {}) => ({
   sellerId: item.seller_id ?? item.sellerId,
   isApproved: item.is_approved ?? item.isApproved,
   weightGrams: item.weight_grams ?? item.weightGrams ?? null,
+  lengthCm: item.length_cm ?? item.lengthCm ?? null,
+  widthCm: item.width_cm ?? item.widthCm ?? null,
+  heightCm: item.height_cm ?? item.heightCm ?? null,
   gstPercent: Number(item.gst_percent ?? item.gstPercent ?? 0),
   hsnCode: item.hsn_code ?? item.hsnCode ?? null,
   ...extra,
@@ -226,6 +244,9 @@ export const createProduct = async (req, res) => {
       isFeatured: value.isFeatured || false,
       sellerId: assignedSellerId,
       weightGrams: value.weightGrams ?? null,
+      lengthCm: value.lengthCm ?? null,
+      widthCm: value.widthCm ?? null,
+      heightCm: value.heightCm ?? null,
       gstPercent: value.gstPercent ?? 0,
       hsnCode: value.hsnCode ?? null,
     });
@@ -495,6 +516,9 @@ export const updateProduct = async (req, res) => {
       images,
       isFeatured: value.isFeatured,
       weightGrams: value.weightGrams, // undefined keeps, null clears
+      lengthCm: value.lengthCm,       // undefined keeps, null clears
+      widthCm: value.widthCm,
+      heightCm: value.heightCm,
       gstPercent: value.gstPercent,   // undefined keeps
       hsnCode: value.hsnCode,         // undefined keeps, null clears
     });

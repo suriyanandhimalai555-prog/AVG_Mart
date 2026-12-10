@@ -98,6 +98,13 @@ const weightText = (p) => {
   return Number.isFinite(g) && g >= 1 ? (g >= 1000 ? `${+(g / 1000).toFixed(2)} kg` : `${g} g`) : null
 }
 
+const sizeText = (p) => {
+  const l = Number(p.length_cm ?? p.lengthCm)
+  const w = Number(p.width_cm ?? p.widthCm)
+  const h = Number(p.height_cm ?? p.heightCm)
+  return l > 0 && w > 0 && h > 0 ? `${l} × ${w} × ${h} cm` : null
+}
+
 const AddProducts = () => {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
@@ -229,6 +236,7 @@ const AddProducts = () => {
       stock: Number(p.count ?? 0),
       off: orig > offer && orig > 0 ? Math.round(((orig - offer) / orig) * 100) : 0,
       weight: weightText(p),
+      size: sizeText(p),
       gst: Number(p.gst_percent ?? p.gstPercent ?? 0),
       hsn: p.hsn_code ?? p.hsnCode ?? ''
     }
@@ -251,7 +259,7 @@ const AddProducts = () => {
   )
 
   const GridCard = (p) => {
-    const { m, live, featured, offer, orig, stock, off, weight, gst, hsn } = info(p)
+    const { m, live, featured, offer, orig, stock, off, weight, size, gst, hsn } = info(p)
     return (
       <article key={p.id} className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10">
         <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
@@ -283,8 +291,9 @@ const AddProducts = () => {
             <StockPill stock={stock} />
           </div>
 
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Scale className="h-3.5 w-3.5" />{weight ? `${weight} packed` : <span className="font-semibold text-amber-600">Weight not set</span>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1.5"><Scale className="h-3.5 w-3.5" />{weight ? `${weight} packed` : <span className="font-semibold text-amber-600">Weight not set</span>}</span>
+            <span className="inline-flex items-center gap-1.5"><Package className="h-3.5 w-3.5" />{size || <span className="font-semibold text-amber-600">Size not set</span>}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
@@ -375,6 +384,9 @@ const AddProducts = () => {
           'Discount %': orig > offer && orig > 0 ? Math.round(((orig - offer) / orig) * 100) : 0,
           'Stock': Number(p.count ?? 0),
           'Weight (g)': Number.isFinite(grams) ? grams : '',
+          'Length (cm)': p.length_cm ?? p.lengthCm ?? '',
+          'Width (cm)': p.width_cm ?? p.widthCm ?? '',
+          'Height (cm)': p.height_cm ?? p.heightCm ?? '',
           'Unit': p.unit || '',
           'Status': (p.is_approved ?? p.isApproved) ? 'Live' : 'Pending',
           'Featured': (p.is_featured ?? p.isFeatured) ? 'Yes' : 'No',
@@ -393,7 +405,7 @@ const AddProducts = () => {
       ws['!cols'] = [
         { wch: 11 }, { wch: 32 }, { wch: 16 }, { wch: 45 }, { wch: 10 }, { wch: 14 },
         { wch: 8 }, { wch: 16 }, { wch: 12 },
-        { wch: 11 }, { wch: 8 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 9 },
+        { wch: 11 }, { wch: 8 }, { wch: 11 }, { wch: 11 }, { wch: 10 }, { wch: 11 }, { wch: 10 }, { wch: 10 }, { wch: 9 },
         { wch: 10 }, { wch: 22 }, { wch: 20 }, { wch: 9 }, { wch: 15 }, { wch: 26 },
         { wch: 40 }, { wch: 50 }
       ]

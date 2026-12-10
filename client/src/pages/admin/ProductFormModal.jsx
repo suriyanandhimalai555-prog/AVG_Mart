@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Layers, ImagePlus, X, Star, IndianRupee, Palette, Ruler, FileText, Upload, Scale, Percent, Hash } from 'lucide-react'
+import { Layers, ImagePlus, X, Star, IndianRupee, Palette, Ruler, FileText, Upload, Scale, Percent, Hash, Box } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 import { splitAttributes, parseProductVariants, authHeaders, IMG_IDX } from '../../utils/variants'
@@ -55,6 +55,9 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
   const [featured, setFeatured] = useState(false)
   const [weight, setWeight] = useState('') // number as typed
   const [weightUnit, setWeightUnit] = useState('g') // g | kg
+  const [lengthCm, setLengthCm] = useState('') // packed size of ONE piece, in cm
+  const [widthCm, setWidthCm] = useState('')
+  const [heightCm, setHeightCm] = useState('')
 
   const [kept, setKept] = useState([]) // existing image URLs still on the product (edit)
   const [origImages, setOrigImages] = useState([]) // product.images as loaded, to remap colour -> image
@@ -86,6 +89,9 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
         if (wg >= 1000) { setWeightUnit('kg'); setWeight(String(+(wg / 1000).toFixed(3))) }
         else { setWeightUnit('g'); setWeight(String(wg)) }
       } else { setWeight(''); setWeightUnit('g') }
+      setLengthCm(product.length_cm ?? product.lengthCm ?? '')
+      setWidthCm(product.width_cm ?? product.widthCm ?? '')
+      setHeightCm(product.height_cm ?? product.heightCm ?? '')
       const imgs = Array.isArray(product.images) ? product.images : []
       setKept(imgs)
       setOrigImages(imgs)
@@ -95,7 +101,7 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
       setSpecValues(v.specs)
     } else {
       setName(''); setCategory(''); setSubCategory(''); setDescription(''); setOriginalPrice(''); setOfferPrice(''); setGstPercent(''); setHsnCode('')
-      setBranchPrice(''); setCount(''); setFeatured(false); setWeight(''); setWeightUnit('g')
+      setBranchPrice(''); setCount(''); setFeatured(false); setWeight(''); setWeightUnit('g'); setLengthCm(''); setWidthCm(''); setHeightCm('')
       setKept([]); setOrigImages([]); setColorPick({}); setColorOrigIdx({}); setOptionPick({}); setSpecValues({})
     }
     setAdded([])
@@ -134,6 +140,12 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
   const weightGrams = Math.round(Number(weight) * (weightUnit === 'kg' ? 1000 : 1))
   const weightOk = Number.isFinite(weightGrams) && weightGrams >= 1 && weightGrams <= 100000
 
+  // length / width / height (cm) of one packed piece - all three or none
+  const dimOk = (v) => v === '' || (Number(v) > 0 && Number(v) <= 500)
+  const dimsOk = dimOk(lengthCm) && dimOk(widthCm) && dimOk(heightCm)
+  const dimsFilled = [lengthCm, widthCm, heightCm].filter((v) => v !== '').length
+  const dimsPartial = dimsFilled > 0 && dimsFilled < 3
+
   const off = Number(offerPrice), orig = Number(originalPrice)
   const discount = orig > 0 && off > 0 && off < orig ? Math.round(((orig - off) / orig) * 100) : 0
 
@@ -169,6 +181,8 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
     if (!hsnOk) return toast.error('HSN code must be 4, 6 or 8 digits.')
     if (count === '' || Number(count) < 0 || !Number.isInteger(Number(count))) return toast.error('Stock must be a whole number (0 or more).')
     if (!weightOk) return toast.error('Enter the product weight including its packing (1 g to 100 kg).')
+    if (!dimsOk) return toast.error('Length, width and height must be between 0.1 and 500 cm.')
+    if (dimsPartial) return toast.error('Enter all three: length, width and height (or leave all empty).')
     if (totalImages === 0) return toast.error('Upload at least one product image.')
     if (totalImages > MAX_IMAGES) return toast.error(`Maximum ${MAX_IMAGES} images per product.`)
 
@@ -209,6 +223,9 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
     fd.append('branchAdminPrice', String(Number(branchPrice) || 0))
     fd.append('count', String(Number(count)))
     fd.append('weightGrams', String(weightGrams))
+    fd.append('lengthCm', lengthCm) // empty string = not set (courier uses the default size)
+    fd.append('widthCm', widthCm)
+    fd.append('heightCm', heightCm)
     fd.append('isFeatured', String(featured))
     fd.append('sizes', JSON.stringify(variants))
     if (editing) fd.append('existingImages', JSON.stringify(kept))
@@ -365,6 +382,30 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
                   : <span className="block font-semibold text-red-600">Enter 1 g to 100 kg.</span>)}
               </p>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-sky-200 bg-sky-50 p-3.5">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-800"><Box className="h-3.5 w-3.5 text-sky-700" /> Packed size (cm)</span>
+            <div className="mt-2 grid grid-cols-3 gap-3">
+              {[['Length', lengthCm, setLengthCm, '20'], ['Width', widthCm, setWidthCm, '15'], ['Height', heightCm, setHeightCm, '5']].map(([label, val, set, ph]) => (
+                <label key={label} className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-600">{label}</span>
+                  <div className="relative">
+                    <input
+                      type="number" min="0" max="500" step="0.1" inputMode="decimal"
+                      value={val} onChange={(e) => set(e.target.value)} placeholder={ph}
+                      className={`${inputCls} pr-9 font-mono ${dimOk(val) ? '' : 'border-red-400'}`}
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">cm</span>
+                  </div>
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              Size of <b className="text-slate-800">one piece</b> after packing. The courier package size and the shipping charge are worked out from this. Leave all three empty to use the store default.
+              {dimsPartial && <span className="block font-semibold text-red-600">Enter all three: length, width and height.</span>}
+              {!dimsOk && <span className="block font-semibold text-red-600">Each value must be between 0.1 and 500 cm.</span>}
+            </p>
           </div>
         </Card>
 

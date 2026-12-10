@@ -144,6 +144,8 @@ const SellerProduct = () => {
     const gst = Number(p.gst_percent ?? p.gstPercent ?? 0)
     const hsn = p.hsn_code ?? p.hsnCode ?? ''
     const wg = Number(p.weight_grams ?? p.weightGrams)
+    const dl = Number(p.length_cm ?? p.lengthCm), dw = Number(p.width_cm ?? p.widthCm), dh = Number(p.height_cm ?? p.heightCm)
+    const sizeLabel = dl > 0 && dw > 0 && dh > 0 ? `${dl} × ${dw} × ${dh} cm` : null
     const weightLabel = Number.isFinite(wg) && wg >= 1 ? (wg >= 1000 ? `${+(wg / 1000).toFixed(3)} kg` : `${wg} g`) : null
     return (
       <div key={p.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-lime-400 hover:shadow-lg hover:shadow-lime-900/5">
@@ -172,6 +174,7 @@ const SellerProduct = () => {
               {off > 0 && <span className="text-[11px] font-semibold text-emerald-700">{off}% off</span>}
               <span className="ml-auto font-mono text-[11px] text-slate-500">{weightLabel || 'No weight'}</span>
             </div>
+            <p className="text-[11px] text-slate-500">Size: {sizeLabel || <span className="font-semibold text-amber-600">not set</span>}</p>
             <p className="text-[11px] text-slate-500"><span className="font-semibold text-slate-700">GST {gst}%</span> · {hsn ? `HSN ${hsn}` : <span className="font-semibold text-amber-600">HSN not set</span>}</p>
           </div>
         </div>

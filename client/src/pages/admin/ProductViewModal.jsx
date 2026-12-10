@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Store, ShieldCheck, Phone, Mail, MapPin, Package, Tag, SlidersHorizontal, Star, CheckCircle2, Edit2, Trash2, Eye, Scale } from 'lucide-react'
+import { Store, ShieldCheck, Phone, Mail, MapPin, Package, Tag, SlidersHorizontal, Star, CheckCircle2, Edit2, Trash2, Eye, Scale, Box } from 'lucide-react'
 import Modal from '../../components/Modal'
 import { stripIdx } from '../../utils/variants'
 
@@ -23,6 +23,10 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
   const off = original > 0 && offer < original ? Math.round(((original - offer) / original) * 100) : 0
   const wg = Number(product.weight_grams ?? product.weightGrams)
   const weightLabel = Number.isFinite(wg) && wg >= 1 ? (wg >= 1000 ? `${+(wg / 1000).toFixed(3)} kg` : `${wg} g`) : null
+  const dl = Number(product.length_cm ?? product.lengthCm)
+  const dw = Number(product.width_cm ?? product.widthCm)
+  const dh = Number(product.height_cm ?? product.heightCm)
+  const sizeLabel = dl > 0 && dw > 0 && dh > 0 ? `${dl} × ${dw} × ${dh} cm` : null
   const gst = Number(product.gst_percent ?? product.gstPercent ?? 0)
   const hsn = product.hsn_code ?? product.hsnCode ?? ''
   const gstAmount = offer > 0 ? Math.round((offer - offer / (1 + gst / 100)) * 100) / 100 : 0
@@ -98,6 +102,12 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
             <Scale className="h-4 w-4 text-sky-700" />
             <span className="text-slate-500">Weight with packing:</span>
             {weightLabel ? <b className="text-slate-900">{weightLabel}</b> : <span className="font-semibold text-amber-700">Not set (shipping uses the default)</span>}
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+            <Box className="h-4 w-4 text-sky-700" />
+            <span className="text-slate-500">Packed size (L × W × H):</span>
+            {sizeLabel ? <b className="text-slate-900">{sizeLabel}</b> : <span className="font-semibold text-amber-700">Not set (shipping uses the default)</span>}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

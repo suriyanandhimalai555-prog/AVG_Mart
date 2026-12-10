@@ -102,6 +102,12 @@ const Checkout = () => {
   const [shipLoading, setShipLoading] = useState(false)
   const [shipError, setShipError] = useState('')
 
+  // Delivery charge = Shypfy courier estimate for the selected address; it is added to the total.
+  const shippingReady = !!shipQuote && shipQuote.payable_shipping != null && !shipLoading
+  const shippingCharge = shippingReady ? Number(shipQuote.payable_shipping) : 0
+  const grandTotal = Math.round((orderAmount + shippingCharge) * 100) / 100
+  const money = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })
+
   const [showAddForm, setShowAddForm] = useState(false)
   const [addressForm, setAddressForm] = useState({
     tag: 'Home', phone: '', streetName: '', landmark: '', city: '', state: '', district: '', pincode: ''
@@ -218,6 +224,11 @@ const Checkout = () => {
       return
     }
 
+    if (!shippingReady) {
+      toast.error(shipError || 'Delivery charge is not available for this address yet.')
+      return
+    }
+
     if (paymentMethod === 'cod') {
       setIsSubmitting(true)
       const codToastId = toast.loading('Placing Cash on Delivery order...')
@@ -228,10 +239,7 @@ const Checkout = () => {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({
-            address_id: selectedAddressId,
-            amount: numericOrderAmount
-          })
+          body: JSON.stringify({ address_id: selectedAddressId })
         })
 
         const data = await res.json().catch(() => ({}))
@@ -268,7 +276,7 @@ const Checkout = () => {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ amount: numericOrderAmount })
+          body: JSON.stringify({ address_id: selectedAddressId })
         })
 
         const orderData = await responseOrder.json().catch(() => ({}))
@@ -303,8 +311,7 @@ const Checkout = () => {
                   razorpay_order_id: response.razorpay_order_id,
                   razorpay_payment_id: response.razorpay_payment_id,
                   razorpay_signature: response.razorpay_signature,
-                  address_id: selectedAddressId,
-                  amount: numericOrderAmount
+                  address_id: selectedAddressId
                 })
               })
 
@@ -657,18 +664,26 @@ const Checkout = () => {
                   <span className="font-bold text-gray-900">₹{orderAmount.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span>Delivery</span>
-                  <span className="text-emerald-600 uppercase text-[10px] font-extrabold bg-emerald-50 px-2 py-0.5 rounded">
-                    FREE
-                  </span>
+                  <span>Delivery charge</span>
+                  {shipLoading ? (
+                    <span className="text-[11px] text-gray-400">Calculating...</span>
+                  ) : shippingReady ? (
+                    shippingCharge > 0 ? (
+                      <span className="font-bold text-gray-900">₹{money(shippingCharge)}</span>
+                    ) : (
+                      <span className="text-emerald-600 uppercase text-[10px] font-extrabold bg-emerald-50 px-2 py-0.5 rounded">FREE</span>
+                    )
+                  ) : (
+                    <span className="text-[11px] text-gray-400">Select an address</span>
+                  )}
                 </div>
 
                 {/* Courier charge: seller (pickup) PIN -> your (drop) PIN */}
                 <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 space-y-2">
                   <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">Shipping charges (courier)</span>
-                    {shipQuote && !shipLoading && (
-                      <span className="font-black text-gray-900">₹{Number(shipQuote.total_shipping || 0).toLocaleString('en-IN')}</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">Delivery charge breakdown</span>
+                    {shippingReady && (
+                      <span className="font-black text-gray-900">₹{money(shippingCharge)}</span>
                     )}
                   </div>
                   {shipLoading && <p className="text-[11px] text-gray-400">Calculating shipping charges...</p>}
@@ -693,7 +708,11 @@ const Checkout = () => {
                     </div>
                   ))}
                   {shipQuote && !shipLoading && (
-                    <p className="text-[10px] text-gray-400">Shown for information. Delivery is free for you; the courier fee is paid by AVG Mart.</p>
+                    <p className="text-[10px] text-gray-400">
+                      {shippingReady
+                        ? 'This delivery charge is added to your order total.'
+                        : 'Delivery charge could not be calculated for this address. Please choose another address.'}
+                    </p>
                   )}
                 </div>
                 <div className="flex justify-between items-center text-gray-500">
@@ -707,7 +726,7 @@ const Checkout = () => {
               <div className="flex justify-between items-center">
                 <div>
                   <span className="text-xs font-black uppercase text-gray-900 block">Grand Total</span>
-                  <span className="text-[10px] text-gray-400">Includes all applicable taxes</span>
+                  <span className="text-[10px] text-gray-400">Subtotal + delivery, all taxes included</span>
                 </div>
                 <span
                   className="inline-flex items-center justify-center font-semibold text-primary font-black px-1.5 py-0.5 text-2xl rounded-xl"
@@ -716,13 +735,13 @@ const Checkout = () => {
                     // boxShadow: '3px 3px 0 0 var(--color-primary)',
                   }}
                 >
-                  ₹{orderAmount.toLocaleString('en-IN')}
+                  ₹{money(grandTotal)}
                 </span>
               </div>
 
               <button
                 onClick={handlePlaceOrder}
-                disabled={isSubmitting}
+                disabled={isSubmitting || shipLoading || !shippingReady}
                 className="w-full inline-flex items-center justify-center gap-2 bg-accent hover:brightness-95 disabled:opacity-60 text-primary px-6 py-3.5 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
               >
                 {paymentMethod === 'cod' ? (

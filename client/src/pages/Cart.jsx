@@ -85,6 +85,11 @@ const Cart = () => {
   const token = localStorage.getItem("token")
   const baseUrl = import.meta.env.VITE_APP_BASE_URL
 
+  // Delivery charge estimate (Shypfy) for the customer's first saved address.
+  // The final charge is confirmed on the checkout page for the address chosen there.
+  const [shipQuote, setShipQuote] = useState(null)
+  const [shipLoading, setShipLoading] = useState(false)
+
   const fetchSingleProductVariants = async (productId) => {
     if (!productId) return null
     if (productDetailsMap[productId]) return productDetailsMap[productId]
@@ -152,6 +157,35 @@ const Cart = () => {
 
     fetchCartItemsFromDB()
   }, [token, navigate, baseUrl])
+
+  const cartKey = cartItems.map((i) => `${i.id}:${i.quantity}`).join(',')
+
+  useEffect(() => {
+    if (!token || !cartKey) { setShipQuote(null); return }
+    let off = false
+    const run = async () => {
+      setShipLoading(true)
+      try {
+        const pr = await fetch(`${baseUrl}/api/auth/profile`, { headers: { Authorization: `Bearer ${token}` } })
+        const profile = pr.ok ? await pr.json() : null
+        const addressId = profile?.addresses?.[0]?.id
+        if (!addressId) { if (!off) setShipQuote(null); return }
+        const res = await fetch(`${baseUrl}/api/auth/shipping/estimate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ address_id: addressId, payment_method: 'online' })
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!off) setShipQuote(res.ok ? data : null)
+      } catch {
+        if (!off) setShipQuote(null)
+      } finally {
+        if (!off) setShipLoading(false)
+      }
+    }
+    run()
+    return () => { off = true }
+  }, [token, baseUrl, cartKey])
 
   const updateQuantity = async (id, currentQty, adjustment) => {
     const targetQty = currentQty + adjustment
@@ -295,6 +329,10 @@ const Cart = () => {
   }
 
   const subtotal = cartItems.reduce((acc, item) => acc + Number(item.price) * item.quantity, 0)
+  const shippingKnown = !!shipQuote && shipQuote.payable_shipping != null && !shipLoading
+  const shippingCharge = shippingKnown ? Number(shipQuote.payable_shipping) : 0
+  const cartTotal = Math.round((subtotal + shippingCharge) * 100) / 100
+  const fmt = (n) => Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })
 
   return (
     <>
@@ -420,8 +458,18 @@ const Cart = () => {
                     <span className="font-bold text-gray-900">₹{subtotal.toLocaleString('en-IN')}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span>Delivery</span>
-                    <span className="text-emerald-600 uppercase text-[10px] font-extrabold bg-emerald-50 px-2 py-0.5 rounded">FREE</span>
+                    <span>Delivery charge</span>
+                    {shipLoading ? (
+                      <span className="text-[11px] text-gray-400">Calculating...</span>
+                    ) : shippingKnown ? (
+                      shippingCharge > 0 ? (
+                        <span className="font-bold text-gray-900">₹{fmt(shippingCharge)}</span>
+                      ) : (
+                        <span className="text-emerald-600 uppercase text-[10px] font-extrabold bg-emerald-50 px-2 py-0.5 rounded">FREE</span>
+                      )
+                    ) : (
+                      <span className="text-[11px] text-gray-400">Calculated at checkout</span>
+                    )}
                   </div>
                 </div>
 
@@ -439,7 +487,7 @@ const Cart = () => {
                       // boxShadow: '3px 3px 0 0 var(--color-primary)',
                     }}
                   >
-                    ₹{subtotal.toLocaleString('en-IN')}
+                    ₹{fmt(cartTotal)}
                   </span>
                 </div>
 

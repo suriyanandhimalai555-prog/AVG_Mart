@@ -76,6 +76,9 @@ export const SELLER_COLUMNS_SQL = `
   s.shypfy_pickup_alias,
   s.shypfy_return_alias,
   p.weight_grams AS product_weight_grams,
+  p.length_cm   AS product_length_cm,
+  p.width_cm    AS product_width_cm,
+  p.height_cm   AS product_height_cm,
   p.gst_percent AS gst_percent,
   p.hsn_code    AS hsn_code
 `;
@@ -96,6 +99,39 @@ export const packageWeightGrams = (items) => {
     return sum + perUnit * posInt(it?.quantity, 1);
   }, 0);
   return Math.max(1, total);
+};
+
+/* ------------------------------------------------------------------ */
+/* package size (cm)                                                   */
+/* ------------------------------------------------------------------ */
+// Size of ONE package that holds all the lines of a seller's order:
+//   length = longest product length, width = widest product width,
+//   height = sum of (product height x quantity)   (boxes are stacked).
+// A product without length/width/height uses SHYPFY_DEFAULT_LENGTH_CM / _WIDTH_CM / _HEIGHT_CM (default 10).
+// Reads  item.product_length_cm ...  (cart / order rows)  or  item.length_cm ...  (return rows).
+export const packageDimensionsCm = (items) => {
+  const dL = posInt(process.env.SHYPFY_DEFAULT_LENGTH_CM, 10);
+  const dW = posInt(process.env.SHYPFY_DEFAULT_WIDTH_CM, 10);
+  const dH = posInt(process.env.SHYPFY_DEFAULT_HEIGHT_CM, 10);
+  const pick = (v, d) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : d;
+  };
+  const list = Array.isArray(items) && items.length ? items : [{}];
+  let length = 1;
+  let width = 1;
+  let height = 0;
+  for (const it of list) {
+    const qty = posInt(it?.quantity, 1);
+    length = Math.max(length, pick(it?.product_length_cm ?? it?.length_cm, dL));
+    width = Math.max(width, pick(it?.product_width_cm ?? it?.width_cm, dW));
+    height += pick(it?.product_height_cm ?? it?.height_cm, dH) * qty;
+  }
+  return {
+    length: Math.max(1, Math.ceil(length)),
+    width: Math.max(1, Math.ceil(width)),
+    height: Math.max(1, Math.ceil(height)),
+  };
 };
 
 /* ------------------------------------------------------------------ */
@@ -285,9 +321,7 @@ export const buildShypfyPayload = ({
     cod_amount: isCod ? totalVal : 0,
     quantity: totalQty,
     weight: packageWeightGrams(safeItems),
-    length: posInt(process.env.SHYPFY_DEFAULT_LENGTH_CM, 10),
-    width: posInt(process.env.SHYPFY_DEFAULT_WIDTH_CM, 10),
-    height: posInt(process.env.SHYPFY_DEFAULT_HEIGHT_CM, 10),
+    ...packageDimensionsCm(safeItems), // length, width, height from the products (cm)
     drop_location: {
       name: consigneeName,
       phone: phoneNumber(addressObj?.phone),
