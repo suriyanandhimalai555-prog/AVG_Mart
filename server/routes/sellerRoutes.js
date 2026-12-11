@@ -1,13 +1,14 @@
 import express from 'express';
 import multer from 'multer';
-import { 
-  registerSeller, 
-  loginSeller, 
+import {
+  registerSeller,
+  loginSeller,
   forgotPassword,
   verifySellerOtp,
   resetPasswordWithOtp,
-  getSellerDashboardData, 
+  getSellerDashboardData,
   getSellerProfile,
+  updateSellerProfile,
   getAllSellers,
   getSellerReferralTree,
   updateSellerPayoutStatus,
@@ -35,7 +36,7 @@ router.post('/reset-password', resetPasswordWithOtp);
 // Dashboard & Profile
 router.get('/dashboard-stats', verifyToken, getSellerDashboardData);
 router.get('/profile', verifyToken, getSellerProfile);
-
+router.put('/profile', verifyToken, updateSellerProfile); // seller edits own profile
 router.delete('/profile', verifyToken, deleteSellerAccount);
 
 // Get all sellers (Admin directory & Payout management)

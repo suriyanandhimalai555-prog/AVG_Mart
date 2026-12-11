@@ -79,11 +79,30 @@
           id, owner_name, email, phone, gst_number, gst_document, pan_number,
           store_name, store_description, pickup_address,
           city, state, pincode, shipping_type, account_holder, bank_name, ifsc_code,
-          referral_code, status, shypfy_pickup_alias, shypfy_return_alias
+          referral_code, status, shypfy_pickup_alias, shypfy_return_alias,
+          RIGHT(account_number, 4) AS account_last4
         FROM sellers WHERE id = $1`,
         [id]
       );
       return res.rows[0];
+    },
+
+    // seller edits own profile - only these columns can ever be changed here
+    updateProfile: async (id, data) => {
+      const allowed = [
+        'owner_name', 'phone', 'store_name', 'store_description', 'pickup_address',
+        'city', 'state', 'pincode', 'gst_number', 'pan_number',
+        'account_holder', 'bank_name', 'ifsc_code', 'account_number'
+      ];
+      const keys = Object.keys(data).filter((k) => allowed.includes(k));
+      if (keys.length) {
+        const sets = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
+        await pool.query(
+          `UPDATE sellers SET ${sets} WHERE id = $${keys.length + 1}`,
+          [...keys.map((k) => data[k]), id]
+        );
+      }
+      return Seller.findById(id);
     },
 
     create: async (data) => {

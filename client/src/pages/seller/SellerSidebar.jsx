@@ -29,6 +29,16 @@ const SellerSidebar = () => {
     })
   }, [])
 
+  // the profile page fires this after the store name is edited
+  useEffect(() => {
+    const onUpdate = (e) => {
+      const name = e.detail?.storeName
+      if (name) setSellerData((d) => ({ ...d, storeName: name }))
+    }
+    window.addEventListener('avg:seller-updated', onUpdate)
+    return () => window.removeEventListener('avg:seller-updated', onUpdate)
+  }, [])
+
   const handleLogout = () => {
     const id = toast.loading('Signing out...')
     localStorage.removeItem('token')
