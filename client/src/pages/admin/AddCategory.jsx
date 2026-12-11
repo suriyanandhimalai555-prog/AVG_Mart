@@ -294,9 +294,9 @@ const AddCategory = () => {
               <button onClick={() => openCreate()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-primary/20 hover:bg-primary/90 cursor-pointer">
                 <Plus className="h-4 w-4 stroke-[3]" /> Add main category
               </button>
-              <button onClick={importStandard} disabled={importing} className="inline-flex items-center gap-2 rounded-xl border border-primary/15 bg-white/70 px-5 py-3 text-sm font-bold text-primary hover:bg-white disabled:opacity-50 cursor-pointer">
+              {/* <button onClick={importStandard} disabled={importing} className="inline-flex items-center gap-2 rounded-xl border border-primary/15 bg-white/70 px-5 py-3 text-sm font-bold text-primary hover:bg-white disabled:opacity-50 cursor-pointer">
                 <Download className="h-4 w-4" /> {importing ? 'Adding...' : 'Import standard set'}
-              </button>
+              </button> */}
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3 lg:w-[420px]">
