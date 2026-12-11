@@ -14,7 +14,7 @@ const norm = (s) => {
 const STATUS = {
   preparing: { label: 'Preparing', pill: 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100', dot: 'bg-amber-400' },
   dispatched: { label: 'Dispatched', pill: 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100', dot: 'bg-sky-400' },
-  delivered: { label: 'Delivered', pill: 'bg-lime-50 text-lime-800 border-lime-200 cursor-default', dot: 'bg-lime-500' }
+  delivered: { label: 'Delivered', pill: 'bg-emerald-50 text-emerald-800 border-emerald-200 cursor-default', dot: 'bg-emerald-500' }
 }
 const amount = (o) => {
   const n = Number(String(o.total ?? o.total_price ?? 0).replace(/[^0-9.]/g, ''))
@@ -33,17 +33,17 @@ const Items = ({ data }) => {
   let list = []
   if (Array.isArray(data)) list = data
   else if (typeof data === 'string') {
-    try { const p = JSON.parse(data); list = Array.isArray(p) ? p : [p] } catch { return <span className="text-slate-600">{data}</span> }
+    try { const p = JSON.parse(data); list = Array.isArray(p) ? p : [p] } catch { return <span className="text-primary/70">{data}</span> }
   }
-  if (!list.length) return <span className="text-slate-400">No items listed</span>
+  if (!list.length) return <span className="text-primary/45">No items listed</span>
   return (
     <div className="max-w-xs space-y-0.5">
       {list.map((p, i) => {
-        if (!p || typeof p !== 'object') return <div key={i} className="text-slate-500">{String(p)}</div>
+        if (!p || typeof p !== 'object') return <div key={i} className="text-primary/60">{String(p)}</div>
         const size = p.selected_size || p.size
         return (
-          <div key={i} className="truncate text-xs text-slate-600">
-            <b className="font-semibold text-slate-800">{p.qty || p.quantity || 1}×</b> {p.name || p.product_name || 'Item'}{size ? ` (${String(size).split('__imgIdx:')[0]})` : ''}
+          <div key={i} className="truncate text-xs text-primary/70">
+            <b className="font-semibold text-primary">{p.qty || p.quantity || 1}×</b> {p.name || p.product_name || 'Item'}{size ? ` (${String(size).split('__imgIdx:')[0]})` : ''}
           </div>
         )
       })}
@@ -105,22 +105,22 @@ const Dashboard = () => {
   const pct = (n) => (total ? Math.round((n / total) * 100) : 0)
 
   const stats = [
-    { title: 'Total orders', value: total.toLocaleString('en-IN'), icon: <ShoppingCart className="h-5 w-5" />, tone: 'bg-slate-900 text-white' },
-    { title: 'Revenue', value: inr(revenue), icon: <IndianRupee className="h-5 w-5" />, tone: 'bg-lime-400 text-slate-900' },
+    { title: 'Total orders', value: total.toLocaleString('en-IN'), icon: <ShoppingCart className="h-5 w-5" />, tone: 'bg-primary text-white' },
+    { title: 'Revenue', value: inr(revenue), icon: <IndianRupee className="h-5 w-5" />, tone: 'bg-accent text-primary' },
     { title: 'Preparing', value: counts.preparing, icon: <Clock className="h-5 w-5" />, tone: 'bg-amber-100 text-amber-700' },
     { title: 'Dispatched', value: counts.dispatched, icon: <Truck className="h-5 w-5" />, tone: 'bg-sky-100 text-sky-700' },
     { title: 'Delivered', value: counts.delivered, icon: <CheckCircle2 className="h-5 w-5" />, tone: 'bg-emerald-100 text-emerald-700' }
   ]
 
   return (
-    <div className="min-h-screen space-y-6 rounded-2xl bg-slate-50 p-4 text-slate-800 sm:p-6 lg:p-8">
+    <div className="min-h-screen space-y-6 rounded-2xl bg-cream p-4 text-primary sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-lime-700">Overview</p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Store dashboard</h2>
-          <p className="mt-1 text-sm text-slate-500">Sales, delivery progress and the latest customer orders at a glance.</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Overview</p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-primary sm:text-3xl">Store dashboard</h2>
+          <p className="mt-1 text-sm text-primary/60">Sales, delivery progress and the latest customer orders at a glance.</p>
         </div>
-        <button onClick={load} disabled={loading} className="inline-flex items-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-100 disabled:opacity-60 cursor-pointer sm:self-auto">
+        <button onClick={load} disabled={loading} className="inline-flex items-center gap-2 self-start rounded-xl border border-primary-light bg-white px-4 py-2.5 text-xs font-bold text-primary/80 shadow-sm hover:bg-primary-light disabled:opacity-60 cursor-pointer sm:self-auto">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
@@ -133,28 +133,28 @@ const Dashboard = () => {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {stats.map((s, i) => (
-          <div key={s.title} className={`flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${i === 1 ? 'col-span-2 lg:col-span-1' : ''}`}>
+          <div key={s.title} className={`flex flex-col justify-between gap-5 rounded-2xl border border-primary-light bg-white p-4 shadow-sm ${i === 1 ? 'col-span-2 lg:col-span-1' : ''}`}>
             <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.tone}`}>{s.icon}</span>
             <div>
-              <p className="truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{s.value}</p>
-              <p className="mt-0.5 text-xs font-medium text-slate-500">{s.title}</p>
+              <p className="truncate text-xl font-extrabold tracking-tight text-primary sm:text-2xl">{s.value}</p>
+              <p className="mt-0.5 text-xs font-medium text-primary/60">{s.title}</p>
             </div>
           </div>
         ))}
       </div>
 
       {total > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-primary-light bg-white p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-slate-900">Order progress</h3>
-            <span className="text-xs text-slate-500">{pct(counts.delivered)}% delivered</span>
+            <h3 className="text-sm font-extrabold text-primary">Order progress</h3>
+            <span className="text-xs text-primary/60">{pct(counts.delivered)}% delivered</span>
           </div>
-          <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
-            <div className="bg-lime-500" style={{ width: `${pct(counts.delivered)}%` }} />
+          <div className="flex h-3 overflow-hidden rounded-full bg-primary-soft">
+            <div className="bg-emerald-500" style={{ width: `${pct(counts.delivered)}%` }} />
             <div className="bg-sky-400" style={{ width: `${pct(counts.dispatched)}%` }} />
             <div className="bg-amber-400" style={{ width: `${pct(counts.preparing)}%` }} />
           </div>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600">
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-primary/70">
             {Object.entries(STATUS).reverse().map(([k, v]) => (
               <span key={k} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${v.dot}`} />{v.label} · {counts[k]}</span>
             ))}
@@ -162,24 +162,24 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-1 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="overflow-hidden rounded-2xl border border-primary-light bg-white shadow-sm">
+        <div className="flex flex-col gap-1 border-b border-primary-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="text-base font-extrabold text-slate-900">Recent customer orders</h3>
-            <p className="text-xs text-slate-500">Click a status badge to move the order to its next step.</p>
+            <h3 className="text-base font-extrabold text-primary">Recent customer orders</h3>
+            <p className="text-xs text-primary/60">Click a status badge to move the order to its next step.</p>
           </div>
-          <span className="text-xs font-semibold text-slate-400">{total} order{total === 1 ? '' : 's'}</span>
+          <span className="text-xs font-semibold text-primary/45">{total} order{total === 1 ? '' : 's'}</span>
         </div>
 
         {loading ? (
-          <div className="animate-pulse py-20 text-center font-mono text-xs uppercase tracking-wider text-lime-700">Loading orders...</div>
+          <div className="animate-pulse py-20 text-center font-mono text-xs uppercase tracking-wider text-primary">Loading orders...</div>
         ) : total === 0 ? (
-          <div className="py-20 text-center text-sm text-slate-400">{error ? 'Orders could not be loaded.' : 'No orders yet.'}</div>
+          <div className="py-20 text-center text-sm text-primary/45">{error ? 'Orders could not be loaded.' : 'No orders yet.'}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
-                <tr className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="bg-cream text-[11px] font-bold uppercase tracking-wider text-primary/60">
                   <th className="px-5 py-3">Order</th>
                   <th className="px-5 py-3">Customer</th>
                   <th className="px-5 py-3">Date</th>
@@ -188,18 +188,18 @@ const Dashboard = () => {
                   <th className="px-5 py-3 text-center">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
+              <tbody className="divide-y divide-primary-soft text-sm">
                 {pg.items.map((o) => {
                   const st = norm(o.status)
                   const cfg = STATUS[st]
                   const raw = String(o.total ?? o.total_price ?? '')
                   return (
-                    <tr key={o.id} className="transition hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-lime-700">{o.id}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-900">{o.customer || 'Customer'}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500">{formatDate(o.created_at)}</td>
+                    <tr key={o.id} className="transition hover:bg-cream/70">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-primary">{o.id}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-semibold text-primary">{o.customer || 'Customer'}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-xs text-primary/60">{formatDate(o.created_at)}</td>
                       <td className="px-5 py-3.5"><Items data={o.items} /></td>
-                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono font-bold text-slate-900">{raw.startsWith('₹') ? raw : inr(amount(o))}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-mono font-bold text-primary">{raw.startsWith('₹') ? raw : inr(amount(o))}</td>
                       <td className="whitespace-nowrap px-5 py-3.5 text-center">
                         <button
                           onClick={() => advance(o)}

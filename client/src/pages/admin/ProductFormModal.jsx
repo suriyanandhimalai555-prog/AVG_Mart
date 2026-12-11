@@ -8,15 +8,15 @@ const API = `${import.meta.env.VITE_APP_BASE_URL}/api/products`
 const MAX_IMAGES = 15
 
 const inputCls =
-  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-lime-400 focus:outline-none'
+  'w-full rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm text-primary placeholder:text-primary/45 focus:border-accent focus:outline-none'
 
 const Card = ({ icon, title, hint, children }) => (
-  <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+  <section className="space-y-3 rounded-2xl border border-primary-light bg-cream p-4 sm:p-5">
     <div className="flex items-start gap-2.5">
-      <span className="mt-0.5 text-lime-700">{icon}</span>
+      <span className="mt-0.5 text-primary">{icon}</span>
       <div>
-        <h4 className="text-sm font-extrabold text-slate-900">{title}</h4>
-        {hint && <p className="text-[11px] text-slate-400">{hint}</p>}
+        <h4 className="text-sm font-extrabold text-primary">{title}</h4>
+        {hint && <p className="text-[11px] text-primary/45">{hint}</p>}
       </div>
     </div>
     {children}
@@ -25,9 +25,9 @@ const Card = ({ icon, title, hint, children }) => (
 
 const Field = ({ label, children, hint }) => (
   <label className="block space-y-1.5">
-    <span className="text-xs font-semibold text-slate-800">{label}</span>
+    <span className="text-xs font-semibold text-primary">{label}</span>
     {children}
-    {hint && <span className="block text-[11px] text-slate-400">{hint}</span>}
+    {hint && <span className="block text-[11px] text-primary/45">{hint}</span>}
   </label>
 )
 
@@ -271,8 +271,8 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
       subtitle={editing ? `#${product.id} · update details, photos, price or stock` : 'Fill the details, add photos and publish'}
       footer={
         <>
-          <button type="button" disabled={saving} onClick={onClose} className="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer">Cancel</button>
-          <button type="button" disabled={saving} onClick={submit} className="rounded-xl bg-lime-400 px-6 py-2.5 text-xs font-bold text-slate-950 hover:bg-lime-300 disabled:opacity-50 cursor-pointer">
+          <button type="button" disabled={saving} onClick={onClose} className="rounded-xl bg-primary-soft px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-light cursor-pointer">Cancel</button>
+          <button type="button" disabled={saving} onClick={submit} className="rounded-xl bg-accent px-6 py-2.5 text-xs font-bold text-primary hover:bg-accent/90 disabled:opacity-50 cursor-pointer">
             {saving ? 'Saving...' : editing ? 'Save changes' : 'Publish product'}
           </button>
         </>
@@ -296,7 +296,7 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
               label="Sub category (optional)"
               hint={!category ? 'Pick a category first.' : subCats.length === 0 ? 'This category has no sub categories - the product goes straight into it.' : subCategory ? undefined : 'Leave empty to add the product directly to the main category.'}
             >
-              <select disabled={!category || subCats.length === 0} className={`${inputCls} cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400`} value={subCategory} onChange={(e) => setSubCategory(e.target.value)}>
+              <select disabled={!category || subCats.length === 0} className={`${inputCls} cursor-pointer disabled:cursor-not-allowed disabled:bg-cream disabled:text-primary/45`} value={subCategory} onChange={(e) => setSubCategory(e.target.value)}>
                 <option value="">{subCats.length ? 'No sub category (directly in main)' : 'No sub categories'}</option>
                 {subCats.map((c) => <option key={c.id || c.name} value={c.name} className="capitalize">{c.name}</option>)}
               </select>
@@ -310,20 +310,20 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
         <Card icon={<ImagePlus className="h-4 w-4" />} title={`Photos (${totalImages}/${MAX_IMAGES})`} hint="The first photo is the cover shown in the store.">
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 md:grid-cols-6">
             {kept.map((url, i) => (
-              <div key={url + i} className="group relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+              <div key={url + i} className="group relative aspect-square overflow-hidden rounded-xl border border-primary-light bg-primary-soft">
                 <img src={url} alt="" className="h-full w-full object-cover" />
-                {i === 0 && added.length === 0 && <span className="absolute left-1 top-1 rounded bg-lime-400 px-1.5 text-[9px] font-black text-slate-950">COVER</span>}
-                <button type="button" onClick={() => setKept((p) => p.filter((_, x) => x !== i))} className="absolute right-1 top-1 rounded-full bg-slate-100 p-1 text-slate-900 hover:bg-red-600 cursor-pointer" aria-label="Remove photo"><X className="h-3 w-3" /></button>
+                {i === 0 && added.length === 0 && <span className="absolute left-1 top-1 rounded bg-accent px-1.5 text-[9px] font-black text-primary">COVER</span>}
+                <button type="button" onClick={() => setKept((p) => p.filter((_, x) => x !== i))} className="absolute right-1 top-1 rounded-full bg-primary-soft p-1 text-primary hover:bg-red-600 cursor-pointer" aria-label="Remove photo"><X className="h-3 w-3" /></button>
               </div>
             ))}
             {added.map((a, i) => (
-              <div key={i} className="relative aspect-square overflow-hidden rounded-xl border border-lime-500/50 bg-slate-100">
+              <div key={i} className="relative aspect-square overflow-hidden rounded-xl border border-accent/50 bg-primary-soft">
                 <img src={a.preview} alt="" className="h-full w-full object-cover" />
-                <span className="absolute bottom-1 left-1 rounded bg-sky-400 px-1.5 text-[9px] font-black text-slate-950">NEW</span>
-                <button type="button" onClick={() => setAdded((p) => p.filter((_, x) => x !== i))} className="absolute right-1 top-1 rounded-full bg-slate-100 p-1 text-slate-900 hover:bg-red-600 cursor-pointer" aria-label="Remove photo"><X className="h-3 w-3" /></button>
+                <span className="absolute bottom-1 left-1 rounded bg-sky-400 px-1.5 text-[9px] font-black text-primary">NEW</span>
+                <button type="button" onClick={() => setAdded((p) => p.filter((_, x) => x !== i))} className="absolute right-1 top-1 rounded-full bg-primary-soft p-1 text-primary hover:bg-red-600 cursor-pointer" aria-label="Remove photo"><X className="h-3 w-3" /></button>
               </div>
             ))}
-            <label className="relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white text-center text-[11px] text-slate-500 hover:border-lime-400/60 hover:text-lime-700">
+            <label className="relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-primary/20 bg-white text-center text-[11px] text-primary/60 hover:border-accent/60 hover:text-primary">
               <Upload className="h-5 w-5" />
               Add photos
               <input type="file" multiple accept="image/*" onChange={addGeneral} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
@@ -337,7 +337,7 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
             <Field label="Offer price ₹ *" hint={discount ? `${discount}% off` : undefined}><input type="number" min="0" className={`${inputCls} font-mono`} value={offerPrice} onChange={(e) => setOfferPrice(e.target.value)} placeholder="1899" /></Field>
             <Field label="GST %" hint={gstOk && gst > 0 && gstAmount > 0 ? `₹${gstAmount.toLocaleString('en-IN')} included in price` : 'Included in the price'}>
               <div className="relative">
-                <Percent className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <Percent className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-primary/45" />
                 <input type="number" min="0" max="100" step="0.01" inputMode="decimal" className={`${inputCls} pr-9 font-mono ${gstOk ? '' : 'border-red-400'}`} value={gstPercent} onChange={(e) => setGstPercent(e.target.value)} placeholder="18" />
               </div>
             </Field>
@@ -348,7 +348,7 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
 
           <Field label="HSN code" hint={hsnOk ? '4, 6 or 8 digits. Printed on the GST invoice.' : undefined}>
             <div className="relative">
-              <Hash className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Hash className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-primary/45" />
               <input type="text" inputMode="numeric" maxLength={8} className={`${inputCls} pl-9 font-mono tracking-wider ${hsnOk ? '' : 'border-red-400'}`} value={hsnCode} onChange={(e) => setHsnCode(e.target.value.replace(/\D/g, ''))} placeholder="19059090" />
             </div>
             {!hsnOk && <span className="block text-[11px] font-semibold text-red-600">HSN code must be 4, 6 or 8 digits.</span>}
@@ -357,8 +357,8 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
           <div className="rounded-xl border border-sky-200 bg-sky-50 p-3.5">
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-[160px] flex-1 space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-800"><Scale className="h-3.5 w-3.5 text-sky-700" /> Weight with packing *</span>
-                <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-lime-400">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-primary"><Scale className="h-3.5 w-3.5 text-sky-700" /> Weight with packing *</span>
+                <div className="flex overflow-hidden rounded-xl border border-primary-light bg-white focus-within:border-accent">
                   <input
                     type="number"
                     min="0"
@@ -366,17 +366,17 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
                     value={weight}
                     onChange={(e) => setWeight(e.target.value)}
                     placeholder={weightUnit === 'kg' ? '1.25' : '500'}
-                    className="w-full bg-transparent px-3.5 py-2.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                    className="w-full bg-transparent px-3.5 py-2.5 font-mono text-sm text-primary placeholder:text-primary/45 focus:outline-none"
                   />
-                  <div className="flex shrink-0 border-l border-slate-200">
+                  <div className="flex shrink-0 border-l border-primary-light">
                     {['g', 'kg'].map((u) => (
-                      <button key={u} type="button" onClick={() => setWeightUnit(u)} className={`px-3 text-xs font-bold cursor-pointer ${weightUnit === u ? 'bg-lime-400 text-slate-950' : 'text-slate-500 hover:text-slate-900'}`}>{u}</button>
+                      <button key={u} type="button" onClick={() => setWeightUnit(u)} className={`px-3 text-xs font-bold cursor-pointer ${weightUnit === u ? 'bg-accent text-primary' : 'text-primary/60 hover:text-primary'}`}>{u}</button>
                     ))}
                   </div>
                 </div>
               </div>
-              <p className="min-w-[200px] flex-1 pb-1 text-[11px] leading-relaxed text-slate-500">
-                Weight of <b className="text-slate-800">one piece</b> after it is packed (box, bubble wrap, cover). The courier and the shipping charge use this.
+              <p className="min-w-[200px] flex-1 pb-1 text-[11px] leading-relaxed text-primary/60">
+                Weight of <b className="text-primary">one piece</b> after it is packed (box, bubble wrap, cover). The courier and the shipping charge use this.
                 {weight !== '' && (weightOk
                   ? <span className="block font-semibold text-sky-700">= {weightGrams.toLocaleString('en-IN')} g</span>
                   : <span className="block font-semibold text-red-600">Enter 1 g to 100 kg.</span>)}
@@ -385,24 +385,24 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
           </div>
 
           <div className="rounded-xl border border-sky-200 bg-sky-50 p-3.5">
-            <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-800"><Box className="h-3.5 w-3.5 text-sky-700" /> Packed size (cm)</span>
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-primary"><Box className="h-3.5 w-3.5 text-sky-700" /> Packed size (cm)</span>
             <div className="mt-2 grid grid-cols-3 gap-3">
               {[['Length', lengthCm, setLengthCm, '20'], ['Width', widthCm, setWidthCm, '15'], ['Height', heightCm, setHeightCm, '5']].map(([label, val, set, ph]) => (
                 <label key={label} className="block space-y-1">
-                  <span className="text-[11px] font-semibold text-slate-600">{label}</span>
+                  <span className="text-[11px] font-semibold text-primary/70">{label}</span>
                   <div className="relative">
                     <input
                       type="number" min="0" max="500" step="0.1" inputMode="decimal"
                       value={val} onChange={(e) => set(e.target.value)} placeholder={ph}
                       className={`${inputCls} pr-9 font-mono ${dimOk(val) ? '' : 'border-red-400'}`}
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">cm</span>
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-primary/45">cm</span>
                   </div>
                 </label>
               ))}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-              Size of <b className="text-slate-800">one piece</b> after packing. The courier package size and the shipping charge are worked out from this. Leave all three empty to use the store default.
+            <p className="mt-2 text-[11px] leading-relaxed text-primary/60">
+              Size of <b className="text-primary">one piece</b> after packing. The courier package size and the shipping charge are worked out from this. Leave all three empty to use the store default.
               {dimsPartial && <span className="block font-semibold text-red-600">Enter all three: length, width and height.</span>}
               {!dimsOk && <span className="block font-semibold text-red-600">Each value must be between 0.1 and 500 cm.</span>}
             </p>
@@ -411,9 +411,9 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
 
         <Card icon={<Palette className="h-4 w-4" />} title="Variants & details" hint={category ? `Options come from "${category}"${subObj ? ` and "${subObj.name}"` : ''}.` : 'Pick a category first to see its colours, sizes and details.'}>
           {!category ? (
-            <p className="text-xs italic text-slate-400">Select a category above.</p>
+            <p className="text-xs italic text-primary/45">Select a category above.</p>
           ) : !hasVariants ? (
-            <p className="text-xs italic text-slate-400">This category has no variants. Add some in Categories if you need them.</p>
+            <p className="text-xs italic text-primary/45">This category has no variants. Add some in Categories if you need them.</p>
           ) : (
             <div className="space-y-5">
               {offered.specs.length > 0 && (
@@ -428,10 +428,10 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
 
               {offered.options.length > 0 && (
                 <div className="space-y-2">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-slate-800"><Ruler className="h-3.5 w-3.5 text-sky-700" /> Sizes / pack sizes available</p>
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-primary"><Ruler className="h-3.5 w-3.5 text-sky-700" /> Sizes / pack sizes available</p>
                   <div className="flex flex-wrap gap-2">
                     {offered.options.map((o) => (
-                      <button key={o} type="button" onClick={() => setOptionPick((p) => ({ ...p, [o]: !p[o] }))} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${optionPick[o] ? 'border-lime-400 bg-lime-50 text-lime-700' : 'border-slate-200 bg-slate-100 text-slate-500 hover:text-slate-800'}`}>
+                      <button key={o} type="button" onClick={() => setOptionPick((p) => ({ ...p, [o]: !p[o] }))} className={`rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer ${optionPick[o] ? 'border-accent bg-accent/10 text-primary' : 'border-primary-light bg-primary-soft text-primary/60 hover:text-primary'}`}>
                         {optionPick[o] ? '✓ ' : ''}{o}
                       </button>
                     ))}
@@ -441,21 +441,21 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
 
               {offered.colors.length > 0 && (
                 <div className="space-y-2">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-slate-800"><Palette className="h-3.5 w-3.5 text-lime-700" /> Colours available <span className="font-normal text-slate-400">(tick, then add photos of that colour)</span></p>
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-primary"><Palette className="h-3.5 w-3.5 text-primary" /> Colours available <span className="font-normal text-primary/45">(tick, then add photos of that colour)</span></p>
                   <div className="space-y-2">
                     {offered.colors.map((c) => {
                       const on = !!colorPick[c]
                       const files = colorFiles[c] || []
                       return (
-                        <div key={c} className={`rounded-xl border p-3 ${on ? 'border-lime-500/50 bg-lime-50' : 'border-slate-200 bg-slate-50'}`}>
+                        <div key={c} className={`rounded-xl border p-3 ${on ? 'border-accent/50 bg-accent/10' : 'border-primary-light bg-cream'}`}>
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-800">
-                              <input type="checkbox" checked={on} onChange={(e) => setColorPick((p) => ({ ...p, [c]: e.target.checked }))} className="h-4 w-4 accent-lime-500 cursor-pointer" />
+                            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-primary">
+                              <input type="checkbox" checked={on} onChange={(e) => setColorPick((p) => ({ ...p, [c]: e.target.checked }))} className="h-4 w-4 accent-accent cursor-pointer" />
                               {c}
                             </label>
                             {on && (
-                              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-800 hover:bg-slate-100">
-                                <ImagePlus className="h-3.5 w-3.5 text-lime-700" /> Add {c} photos
+                              <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-primary-light bg-primary-soft px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:bg-primary-light">
+                                <ImagePlus className="h-3.5 w-3.5 text-primary" /> Add {c} photos
                                 <input type="file" multiple accept="image/*" onChange={(e) => addColorFiles(c, e)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
                               </label>
                             )}
@@ -463,15 +463,15 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
                           {on && files.length > 0 && (
                             <div className="mt-2.5 flex flex-wrap gap-2">
                               {files.map((f, i) => (
-                                <div key={i} className="relative h-14 w-14 overflow-hidden rounded-lg border border-slate-200">
+                                <div key={i} className="relative h-14 w-14 overflow-hidden rounded-lg border border-primary-light">
                                   <img src={f.preview} alt="" className="h-full w-full object-cover" />
-                                  <button type="button" onClick={() => setColorFiles((p) => ({ ...p, [c]: p[c].filter((_, x) => x !== i) }))} className="absolute right-0.5 top-0.5 rounded-full bg-slate-100 p-0.5 text-slate-900 hover:bg-red-600 cursor-pointer" aria-label="Remove photo"><X className="h-3 w-3" /></button>
+                                  <button type="button" onClick={() => setColorFiles((p) => ({ ...p, [c]: p[c].filter((_, x) => x !== i) }))} className="absolute right-0.5 top-0.5 rounded-full bg-primary-soft p-0.5 text-primary hover:bg-red-600 cursor-pointer" aria-label="Remove photo"><X className="h-3 w-3" /></button>
                                 </div>
                               ))}
                             </div>
                           )}
                           {on && files.length === 0 && editing && colorOrigIdx[c] !== undefined && colorOrigIdx[c] !== null && (
-                            <p className="mt-1.5 text-[11px] text-slate-400">Keeping its current photo.</p>
+                            <p className="mt-1.5 text-[11px] text-primary/45">Keeping its current photo.</p>
                           )}
                         </div>
                       )
@@ -486,16 +486,16 @@ const ProductFormModal = ({ open, onClose, product, categories, onSaved }) => {
         <button
           type="button"
           onClick={() => setFeatured((f) => !f)}
-          className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left cursor-pointer ${featured ? 'border-lime-500/50 bg-lime-50' : 'border-slate-200 bg-slate-50'}`}
+          className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left cursor-pointer ${featured ? 'border-accent/50 bg-accent/10' : 'border-primary-light bg-cream'}`}
         >
           <span className="flex items-center gap-2.5">
-            <Star className={`h-4 w-4 ${featured ? 'fill-lime-400 text-lime-700' : 'text-slate-400'}`} />
+            <Star className={`h-4 w-4 ${featured ? 'fill-accent text-primary' : 'text-primary/45'}`} />
             <span>
-              <span className="block text-sm font-bold text-slate-900">Featured product</span>
-              <span className="block text-[11px] text-slate-400">Shown in the featured section on the home page.</span>
+              <span className="block text-sm font-bold text-primary">Featured product</span>
+              <span className="block text-[11px] text-primary/45">Shown in the featured section on the home page.</span>
             </span>
           </span>
-          <span className={`relative h-6 w-11 rounded-full transition ${featured ? 'bg-lime-400' : 'bg-slate-300'}`}>
+          <span className={`relative h-6 w-11 rounded-full transition ${featured ? 'bg-accent' : 'bg-primary/30'}`}>
             <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${featured ? 'left-[22px]' : 'left-0.5'}`} />
           </span>
         </button>

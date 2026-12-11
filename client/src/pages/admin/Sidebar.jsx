@@ -19,7 +19,7 @@ const SECTIONS = [
     items: [
       { name: 'Categories', path: '/admin/categories', icon: icon(Tags) },
       { name: 'Products', path: '/admin/products', icon: icon(PlusCircle) },
-      { name: 'Stock Requests', path: '/admin/stock-request', icon: icon(Boxes) }
+      // { name: 'Stock Requests', path: '/admin/stock-request', icon: icon(Boxes) }
     ]
   },
   {
@@ -33,10 +33,10 @@ const SECTIONS = [
   {
     title: 'People & Money',
     items: [
-      { name: 'Branch Admins', path: '/admin/create-branch-admin', icon: icon(ShieldCheck) },
+      // { name: 'Branch Admins', path: '/admin/create-branch-admin', icon: icon(ShieldCheck) },
       { name: 'Sellers', path: '/admin/sellers-list', icon: icon(Users) },
       { name: 'Seller Payout', path: '/admin/seller-payout', icon: icon(CreditCard) },
-      { name: 'Marketing', path: '/admin/marketers-list', icon: icon(Megaphone) }
+      // { name: 'Marketing', path: '/admin/marketers-list', icon: icon(Megaphone) }
     ]
   },
   {
@@ -64,33 +64,33 @@ const Sidebar = () => {
   return (
     <>
       {/* mobile top bar */}
-      <div className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-slate-200 bg-white px-4 py-3 shadow-sm lg:hidden">
+      <div className="sticky top-0 z-30 flex w-full items-center justify-between border-b border-primary-light bg-white px-4 py-3 shadow-sm lg:hidden">
         <div className="flex items-center gap-2.5">
           <img src={Logo} alt="" className="h-8 w-8" />
-          <span className="text-sm font-extrabold tracking-tight text-slate-900">AVG Mart <span className="text-lime-600">Admin</span></span>
+          <span className="text-sm font-extrabold tracking-tight text-primary">AVG Mart <span className="text-accent">Admin</span></span>
         </div>
-        <button onClick={() => setIsOpen(true)} className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-700 hover:bg-slate-100 cursor-pointer" aria-label="Open menu">
+        <button onClick={() => setIsOpen(true)} className="rounded-xl border border-primary-light bg-cream p-2 text-primary/80 hover:bg-primary-light cursor-pointer" aria-label="Open menu">
           <Menu className="h-5 w-5" />
         </button>
       </div>
 
-      {isOpen && <div onClick={() => setIsOpen(false)} className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm lg:hidden" />}
+      {isOpen && <div onClick={() => setIsOpen(false)} className="fixed inset-0 z-40 bg-primary/40 backdrop-blur-sm lg:hidden" />}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col border-r border-slate-200 bg-white select-none transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:w-64 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col border-r border-primary-light bg-white select-none transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:w-64 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* brand */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-primary-soft px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-lime-50 ring-1 ring-lime-200">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/10 ring-1 ring-accent/30">
               <img src={Logo} alt="AVG Mart" className="h-8 w-8" />
             </span>
             <div className="leading-tight">
-              <p className="text-base font-extrabold tracking-tight text-slate-900">AVG <span className="text-lime-600">MART</span></p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Super Admin</p>
+              <p className="text-base font-extrabold tracking-tight text-primary">AVG <span className="text-accent">MART</span></p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary/45">Super Admin</p>
             </div>
           </div>
-          <button onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden cursor-pointer" aria-label="Close menu">
+          <button onClick={() => setIsOpen(false)} className="rounded-lg p-1.5 text-primary/45 hover:bg-primary-light hover:text-primary/80 lg:hidden cursor-pointer" aria-label="Close menu">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -99,7 +99,7 @@ const Sidebar = () => {
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {SECTIONS.map((sec) => (
             <div key={sec.title} className="space-y-1">
-              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{sec.title}</p>
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary/45">{sec.title}</p>
               {sec.items.map((item) => (
                 <NavLink
                   key={item.path}
@@ -108,15 +108,15 @@ const Sidebar = () => {
                   className={({ isActive }) =>
                     `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition ${
                       isActive
-                        ? 'bg-lime-100 text-lime-900'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                        ? 'bg-accent/20 text-primary'
+                        : 'text-primary/70 hover:bg-primary-light hover:text-primary'
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-lime-500" />}
-                      <span className={isActive ? 'text-lime-700' : 'text-slate-400 group-hover:text-slate-600'}>{item.icon}</span>
+                      {isActive && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" />}
+                      <span className={isActive ? 'text-accent' : 'text-primary/45 group-hover:text-primary/70'}>{item.icon}</span>
                       <span>{item.name}</span>
                     </>
                   )}
@@ -126,8 +126,8 @@ const Sidebar = () => {
           ))}
         </nav>
 
-        <div className="border-t border-slate-100 p-3">
-          <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600 cursor-pointer">
+        <div className="border-t border-primary-soft p-3">
+          <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-primary/60 transition hover:bg-red-50 hover:text-red-600 cursor-pointer">
             <LogOut className="h-[18px] w-[18px]" /> Log out
           </button>
         </div>

@@ -5,8 +5,8 @@ import { stripIdx } from '../../utils/variants'
 
 const Row = ({ label, children }) => (
   <div>
-    <span className="block text-[11px] text-slate-500">{label}</span>
-    <span className="text-sm font-semibold text-slate-900">{children}</span>
+    <span className="block text-[11px] text-primary/60">{label}</span>
+    <span className="text-sm font-semibold text-primary">{children}</span>
   </div>
 )
 
@@ -47,7 +47,7 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
             <Trash2 className="h-3.5 w-3.5" /> Delete
           </button>
           {!isApproved && onApprove && (
-            <button onClick={() => onApprove(product.id)} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer">
+            <button onClick={() => onApprove(product.id)} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-bold text-primary hover:bg-amber-300 cursor-pointer">
               <CheckCircle2 className="h-3.5 w-3.5" /> Approve
             </button>
           )}
@@ -60,13 +60,13 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[320px_1fr]">
         {/* gallery */}
         <div className="space-y-2.5">
-          <div className="aspect-square overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            {images[active] ? <img src={images[active]} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-slate-400">No image</div>}
+          <div className="aspect-square overflow-hidden rounded-2xl border border-primary-light bg-white">
+            {images[active] ? <img src={images[active]} alt={product.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-primary/45">No image</div>}
           </div>
           {images.length > 1 && (
             <div className="flex flex-wrap gap-2">
               {images.map((img, i) => (
-                <button key={i} onClick={() => setActive(i)} className={`h-14 w-14 overflow-hidden rounded-lg border-2 cursor-pointer ${i === active ? 'border-lime-400' : 'border-transparent opacity-70 hover:opacity-100'}`}>
+                <button key={i} onClick={() => setActive(i)} className={`h-14 w-14 overflow-hidden rounded-lg border-2 cursor-pointer ${i === active ? 'border-accent' : 'border-transparent opacity-70 hover:opacity-100'}`}>
                   <img src={img} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
@@ -77,7 +77,7 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
         {/* details */}
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.isSellerProduct ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-lime-500/50 bg-lime-50 text-lime-700'}`}>
+            <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.isSellerProduct ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-accent/50 bg-accent/10 text-primary'}`}>
               {meta.isSellerProduct ? <Store className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}
               {meta.isSellerProduct ? 'Seller added' : 'Admin added'}
             </span>
@@ -88,56 +88,56 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-200 bg-white p-3">
-              <span className="block text-[11px] text-slate-500">Offer</span>
-              <span className="font-mono text-base font-extrabold text-lime-700">₹{offer.toLocaleString('en-IN')}</span>
+            <div className="rounded-xl border border-primary-light bg-white p-3">
+              <span className="block text-[11px] text-primary/60">Offer</span>
+              <span className="font-mono text-base font-extrabold text-primary">₹{offer.toLocaleString('en-IN')}</span>
               {off > 0 && <span className="ml-1 text-[11px] font-semibold text-emerald-700">{off}% off</span>}
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3"><span className="block text-[11px] text-slate-500">MRP</span><span className="font-mono text-base font-bold text-slate-800">₹{original.toLocaleString('en-IN')}</span></div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3"><span className="block text-[11px] text-slate-500">Branch</span><span className="font-mono text-base font-bold text-slate-800">₹{branch.toLocaleString('en-IN')}</span></div>
-            <div className="rounded-xl border border-slate-200 bg-white p-3"><span className="block text-[11px] text-slate-500">Stock</span><span className="flex items-center gap-1.5 font-mono text-base font-bold text-slate-900"><Package className="h-4 w-4 text-lime-700" />{product.count ?? 0}</span></div>
+            <div className="rounded-xl border border-primary-light bg-white p-3"><span className="block text-[11px] text-primary/60">MRP</span><span className="font-mono text-base font-bold text-primary">₹{original.toLocaleString('en-IN')}</span></div>
+            <div className="rounded-xl border border-primary-light bg-white p-3"><span className="block text-[11px] text-primary/60">Branch</span><span className="font-mono text-base font-bold text-primary">₹{branch.toLocaleString('en-IN')}</span></div>
+            <div className="rounded-xl border border-primary-light bg-white p-3"><span className="block text-[11px] text-primary/60">Stock</span><span className="flex items-center gap-1.5 font-mono text-base font-bold text-primary"><Package className="h-4 w-4 text-primary" />{product.count ?? 0}</span></div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+          <div className="flex items-center gap-2 rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm">
             <Scale className="h-4 w-4 text-sky-700" />
-            <span className="text-slate-500">Weight with packing:</span>
-            {weightLabel ? <b className="text-slate-900">{weightLabel}</b> : <span className="font-semibold text-amber-700">Not set (shipping uses the default)</span>}
+            <span className="text-primary/60">Weight with packing:</span>
+            {weightLabel ? <b className="text-primary">{weightLabel}</b> : <span className="font-semibold text-amber-700">Not set (shipping uses the default)</span>}
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
+          <div className="flex items-center gap-2 rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm">
             <Box className="h-4 w-4 text-sky-700" />
-            <span className="text-slate-500">Packed size (L × W × H):</span>
-            {sizeLabel ? <b className="text-slate-900">{sizeLabel}</b> : <span className="font-semibold text-amber-700">Not set (shipping uses the default)</span>}
+            <span className="text-primary/60">Packed size (L × W × H):</span>
+            {sizeLabel ? <b className="text-primary">{sizeLabel}</b> : <span className="font-semibold text-amber-700">Not set (shipping uses the default)</span>}
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
-              <span className="block text-[11px] text-slate-500">GST (included in price)</span>
-              <b className="text-slate-900">{gst}%</b>
-              {gst > 0 && <span className="ml-1.5 text-xs text-slate-500">₹{gstAmount.toLocaleString('en-IN')}</span>}
+            <div className="rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm">
+              <span className="block text-[11px] text-primary/60">GST (included in price)</span>
+              <b className="text-primary">{gst}%</b>
+              {gst > 0 && <span className="ml-1.5 text-xs text-primary/60">₹{gstAmount.toLocaleString('en-IN')}</span>}
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm">
-              <span className="block text-[11px] text-slate-500">HSN code</span>
-              {hsn ? <b className="font-mono tracking-wider text-slate-900">{hsn}</b> : <span className="font-semibold text-amber-700">Not set</span>}
+            <div className="rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm">
+              <span className="block text-[11px] text-primary/60">HSN code</span>
+              {hsn ? <b className="font-mono tracking-wider text-primary">{hsn}</b> : <span className="font-semibold text-amber-700">Not set</span>}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500"><Tag className="h-3.5 w-3.5 text-lime-700" /> Description</h4>
-            <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-800 whitespace-pre-line">{product.description || 'No description provided.'}</p>
+            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary/60"><Tag className="h-3.5 w-3.5 text-primary" /> Description</h4>
+            <p className="rounded-xl border border-primary-light bg-white p-4 text-sm leading-relaxed text-primary whitespace-pre-line">{product.description || 'No description provided.'}</p>
           </div>
 
           {specs.length > 0 && (
             <div className="space-y-1.5">
-              <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500"><SlidersHorizontal className="h-3.5 w-3.5 text-lime-700" /> Variants & details</h4>
+              <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary/60"><SlidersHorizontal className="h-3.5 w-3.5 text-primary" /> Variants & details</h4>
               <div className="flex flex-wrap gap-2">
-                {specs.map((s, i) => <span key={i} className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-800">{s}</span>)}
+                {specs.map((s, i) => <span key={i} className="rounded-lg border border-primary-light bg-white px-3 py-1 text-xs font-medium text-primary">{s}</span>)}
               </div>
             </div>
           )}
 
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700"><Store className="h-3.5 w-3.5 text-sky-700" /> {meta.isSellerProduct ? 'Seller' : 'Source'}</h4>
+          <div className="space-y-3 rounded-xl border border-primary-light bg-white p-4">
+            <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary/80"><Store className="h-3.5 w-3.5 text-sky-700" /> {meta.isSellerProduct ? 'Seller' : 'Source'}</h4>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Row label={meta.isSellerProduct ? 'Owner' : 'Created by'}>{meta.sellerName}</Row>
               {meta.storeName && <Row label="Store">{meta.storeName}</Row>}
@@ -149,15 +149,15 @@ const ProductViewModal = ({ product, meta = { isSellerProduct: false, sellerName
               )}
             </div>
             {meta.isSellerProduct && (
-              <div className="border-t border-slate-200 pt-3">
-                <span className="mb-0.5 flex items-center gap-1 text-[11px] text-slate-500"><MapPin className="h-3.5 w-3.5 text-sky-700" /> Pickup address</span>
-                <span className="text-sm text-slate-800">{meta.sellerAddress || 'No address added for this seller'}</span>
+              <div className="border-t border-primary-light pt-3">
+                <span className="mb-0.5 flex items-center gap-1 text-[11px] text-primary/60"><MapPin className="h-3.5 w-3.5 text-sky-700" /> Pickup address</span>
+                <span className="text-sm text-primary">{meta.sellerAddress || 'No address added for this seller'}</span>
               </div>
             )}
           </div>
 
           {(product.created_at || product.createdAt) && (
-            <p className="text-xs text-slate-500">Created {new Date(product.created_at || product.createdAt).toLocaleString('en-IN')}</p>
+            <p className="text-xs text-primary/60">Created {new Date(product.created_at || product.createdAt).toLocaleString('en-IN')}</p>
           )}
         </div>
       </div>

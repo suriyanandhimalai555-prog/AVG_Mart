@@ -18,7 +18,7 @@ const readUser = () => {
 const Tab = ({ active, onClick, children }) => (
   <button
     onClick={onClick}
-    className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${active ? 'bg-lime-400 text-slate-950 font-bold' : 'text-slate-500 hover:text-slate-900'}`}
+    className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${active ? 'bg-accent text-primary font-bold' : 'text-primary/60 hover:text-primary'}`}
   >
     {children}
   </button>
@@ -148,38 +148,38 @@ const SellerProduct = () => {
     const sizeLabel = dl > 0 && dw > 0 && dh > 0 ? `${dl} × ${dw} × ${dh} cm` : null
     const weightLabel = Number.isFinite(wg) && wg >= 1 ? (wg >= 1000 ? `${+(wg / 1000).toFixed(3)} kg` : `${wg} g`) : null
     return (
-      <div key={p.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-lime-400 hover:shadow-lg hover:shadow-lime-900/5">
+      <div key={p.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-primary-light bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-accent hover:shadow-lg hover:shadow-primary/5">
         <div>
-          <div className="relative h-44 w-full overflow-hidden bg-slate-50">
+          <div className="relative h-44 w-full overflow-hidden bg-cream">
             <img src={p.images?.[0] || FALLBACK_IMG} alt={p.name} className="h-full w-full object-cover" loading="lazy" />
-            <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold shadow ${live ? 'bg-emerald-600 text-white' : 'bg-amber-400/95 text-slate-950'}`}>
+            <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold shadow ${live ? 'bg-emerald-600 text-white' : 'bg-amber-400/95 text-primary'}`}>
               {live ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
               {live ? 'Live' : 'Waiting for approval'}
             </span>
-            {featured && <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-md border border-lime-300 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-lime-700 shadow-sm"><Star className="h-3 w-3 fill-lime-500 text-lime-500" /> Featured</span>}
+            {featured && <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-md border border-accent/50 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-primary shadow-sm"><Star className="h-3 w-3 fill-accent text-primary" /> Featured</span>}
             {stock <= 0 && <span className="absolute bottom-3 right-3 rounded-md bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">Out of stock</span>}
           </div>
           <div className="space-y-2.5 p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate rounded-md bg-lime-50 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-lime-700">{catLabel(p)}</span>
-              <span className={`font-mono text-[11px] ${stock > 0 && stock <= 5 ? 'font-bold text-amber-700' : 'text-slate-500'}`}>Stock {stock}</span>
+              <span className="truncate rounded-md bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-primary">{catLabel(p)}</span>
+              <span className={`font-mono text-[11px] ${stock > 0 && stock <= 5 ? 'font-bold text-amber-700' : 'text-primary/60'}`}>Stock {stock}</span>
             </div>
             <div>
-              <h4 className="line-clamp-1 text-sm font-bold text-slate-800">{p.name}</h4>
-              <p className="mt-1 line-clamp-2 text-xs text-slate-500">{p.description || 'No description provided.'}</p>
+              <h4 className="line-clamp-1 text-sm font-bold text-primary">{p.name}</h4>
+              <p className="mt-1 line-clamp-2 text-xs text-primary/60">{p.description || 'No description provided.'}</p>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-mono text-base font-extrabold text-lime-700">₹{offer.toLocaleString('en-IN')}</span>
-              {orig > offer && <span className="font-mono text-xs text-slate-400 line-through">₹{orig.toLocaleString('en-IN')}</span>}
+              <span className="font-mono text-base font-extrabold text-primary">₹{offer.toLocaleString('en-IN')}</span>
+              {orig > offer && <span className="font-mono text-xs text-primary/45 line-through">₹{orig.toLocaleString('en-IN')}</span>}
               {off > 0 && <span className="text-[11px] font-semibold text-emerald-700">{off}% off</span>}
-              <span className="ml-auto font-mono text-[11px] text-slate-500">{weightLabel || 'No weight'}</span>
+              <span className="ml-auto font-mono text-[11px] text-primary/60">{weightLabel || 'No weight'}</span>
             </div>
-            <p className="text-[11px] text-slate-500">Size: {sizeLabel || <span className="font-semibold text-amber-600">not set</span>}</p>
-            <p className="text-[11px] text-slate-500"><span className="font-semibold text-slate-700">GST {gst}%</span> · {hsn ? `HSN ${hsn}` : <span className="font-semibold text-amber-600">HSN not set</span>}</p>
+            <p className="text-[11px] text-primary/60">Size: {sizeLabel || <span className="font-semibold text-amber-600">not set</span>}</p>
+            <p className="text-[11px] text-primary/60"><span className="font-semibold text-primary/80">GST {gst}%</span> · {hsn ? `HSN ${hsn}` : <span className="font-semibold text-amber-600">HSN not set</span>}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
-          <button onClick={() => setViewProduct(p)} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer">
+        <div className="flex items-center gap-2 border-t border-primary-light bg-cream px-4 py-3">
+          <button onClick={() => setViewProduct(p)} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary-light bg-primary-soft px-2.5 py-2 text-xs font-semibold text-primary hover:bg-primary-light cursor-pointer">
             <Eye className="h-3.5 w-3.5" /> View
           </button>
           <button onClick={() => openEdit(p)} className="rounded-xl border border-sky-200 bg-sky-50 p-2 text-sky-700 hover:bg-sky-400/20 cursor-pointer" aria-label="Edit"><Edit2 className="h-3.5 w-3.5" /></button>
@@ -190,29 +190,29 @@ const SellerProduct = () => {
   }
 
   return (
-    <div className="space-y-6 text-slate-800">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+    <div className="space-y-6 text-primary">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#123A7A] to-primary p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">Catalog</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Catalog</p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">My products</h1>
-            <p className="mt-2 text-sm text-slate-300">Add products, set price, stock and packed weight. New products go live after admin approval.</p>
+            <p className="mt-2 text-sm text-white/75">Add products, set price, stock and packed weight. New products go live after admin approval.</p>
           </div>
-          <button onClick={openAdd} className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-lime-400 px-5 py-3 text-sm font-extrabold text-slate-900 shadow hover:bg-lime-300 cursor-pointer"><Plus className="h-4 w-4 stroke-[3]" /> Add product</button>
+          <button onClick={openAdd} className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-accent px-5 py-3 text-sm font-extrabold text-primary shadow hover:bg-accent/90 cursor-pointer"><Plus className="h-4 w-4 stroke-[3]" /> Add product</button>
         </div>
       </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: 'Total products', value: products.length, tone: 'bg-slate-900 text-white', icon: <Package className="h-5 w-5" /> },
-          { label: 'Live on store', value: counts.live, tone: 'bg-lime-100 text-lime-800', icon: <CheckCircle2 className="h-5 w-5" /> },
+          { label: 'Total products', value: products.length, tone: 'bg-primary text-white', icon: <Package className="h-5 w-5" /> },
+          { label: 'Live on store', value: counts.live, tone: 'bg-emerald-100 text-emerald-800', icon: <CheckCircle2 className="h-5 w-5" /> },
           { label: 'Pending approval', value: counts.pending, tone: 'bg-amber-100 text-amber-800', icon: <Clock className="h-5 w-5" /> },
           { label: 'Out of stock', value: products.filter((p) => Number(p.count ?? 0) <= 0).length, tone: 'bg-rose-100 text-rose-700', icon: <Layers className="h-5 w-5" /> },
         ].map((t) => (
-          <div key={t.label} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div key={t.label} className="flex items-center gap-3 rounded-2xl border border-primary-light bg-white p-4 shadow-sm">
             <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${t.tone}`}>{t.icon}</span>
-            <div><p className="text-2xl font-extrabold leading-none text-slate-900">{t.value}</p><p className="mt-1 text-[11px] font-medium text-slate-500">{t.label}</p></div>
+            <div><p className="text-2xl font-extrabold leading-none text-primary">{t.value}</p><p className="mt-1 text-[11px] font-medium text-primary/60">{t.label}</p></div>
           </div>
         ))}
       </div>
@@ -225,17 +225,17 @@ const SellerProduct = () => {
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
+          <div className="inline-flex items-center gap-1 rounded-xl border border-primary-light bg-white p-1">
             <Tab active={status === 'all'} onClick={() => setStatus('all')}>All ({products.length})</Tab>
             <Tab active={status === 'live'} onClick={() => setStatus('live')}>Live ({counts.live})</Tab>
             <Tab active={status === 'pending'} onClick={() => setStatus('pending')}>Pending ({counts.pending})</Tab>
           </div>
-          <select value={catFilter} onChange={(e) => { setCatFilter(e.target.value); setSubFilter('all') }} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold capitalize text-slate-800 focus:border-lime-400 focus:outline-none cursor-pointer">
+          <select value={catFilter} onChange={(e) => { setCatFilter(e.target.value); setSubFilter('all') }} className="rounded-xl border border-primary-light bg-white px-3 py-2.5 text-xs font-semibold capitalize text-primary focus:border-accent focus:outline-none cursor-pointer">
             <option value="all">All categories</option>
             {mainCats.map((c) => <option key={c.id || c.name} value={c.name.toLowerCase()}>{c.name}</option>)}
           </select>
           {pickedMain && subOptions.length > 0 && (
-            <select value={subFilter} onChange={(e) => setSubFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold capitalize text-slate-800 focus:border-lime-400 focus:outline-none cursor-pointer">
+            <select value={subFilter} onChange={(e) => setSubFilter(e.target.value)} className="rounded-xl border border-primary-light bg-white px-3 py-2.5 text-xs font-semibold capitalize text-primary focus:border-accent focus:outline-none cursor-pointer">
               <option value="all">Everything in {pickedMain.name}</option>
               <option value="__direct">Directly in {pickedMain.name}</option>
               {subOptions.map((c) => <option key={c.id} value={c.name.toLowerCase()}>› {c.name}</option>)}
@@ -243,24 +243,24 @@ const SellerProduct = () => {
           )}
         </div>
         <div className="relative w-full lg:w-80">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your products..." className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-lime-400 focus:outline-none" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/45" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your products..." className="w-full rounded-xl border border-primary-light bg-white py-2 pl-9 pr-3.5 text-xs text-primary placeholder:text-primary/45 focus:border-accent focus:outline-none" />
         </div>
       </div>
 
       {loading ? (
-        <div className="animate-pulse py-20 text-center font-mono text-xs uppercase tracking-wider text-lime-700">Loading products...</div>
+        <div className="animate-pulse py-20 text-center font-mono text-xs uppercase tracking-wider text-primary">Loading products...</div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center">
-          <Layers className="mb-3 h-10 w-10 text-slate-400" />
-          <p className="text-sm font-semibold text-slate-500">{products.length === 0 ? 'You have not added any product yet' : 'No product matches these filters'}</p>
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-primary-light bg-white p-12 text-center">
+          <Layers className="mb-3 h-10 w-10 text-primary/45" />
+          <p className="text-sm font-semibold text-primary/60">{products.length === 0 ? 'You have not added any product yet' : 'No product matches these filters'}</p>
           {products.length === 0 && (
-            <button onClick={openAdd} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-lime-400 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-lime-300 cursor-pointer"><Plus className="h-4 w-4" /> Add your first product</button>
+            <button onClick={openAdd} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-xs font-bold text-primary hover:bg-accent/90 cursor-pointer"><Plus className="h-4 w-4" /> Add your first product</button>
           )}
         </div>
       ) : (
         <>
-          <p className="flex items-center gap-1.5 text-xs text-slate-500"><Package className="h-3.5 w-3.5" /> Showing {filtered.length} of {products.length}</p>
+          <p className="flex items-center gap-1.5 text-xs text-primary/60"><Package className="h-3.5 w-3.5" /> Showing {filtered.length} of {products.length}</p>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{pg.items.map(Card)}</div>
           <Pagination pg={pg} sizes={[9, 18, 36]} label="products" />
         </>

@@ -50,8 +50,8 @@ const isMainCat = (c) => c.parent_id === null || c.parent_id === undefined
 
 const Chip = ({ children, onRemove, tone = 'gray' }) => {
   const tones = {
-    gray: 'bg-slate-100 border-slate-200 text-slate-800',
-    lime: 'bg-lime-50 border-lime-500/50 text-lime-700',
+    gray: 'bg-primary-soft border-primary-light text-primary',
+    lime: 'bg-accent/10 border-accent/50 text-primary',
     blue: 'bg-sky-50 border-sky-200 text-sky-700',
     amber: 'bg-amber-50 border-amber-200 text-amber-700'
   }
@@ -59,7 +59,7 @@ const Chip = ({ children, onRemove, tone = 'gray' }) => {
     <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${tones[tone]}`}>
       {children}
       {onRemove && (
-        <button type="button" onClick={onRemove} className="text-slate-500 hover:text-red-600 cursor-pointer" aria-label="Remove">
+        <button type="button" onClick={onRemove} className="text-primary/60 hover:text-red-600 cursor-pointer" aria-label="Remove">
           <X className="h-3 w-3" />
         </button>
       )}
@@ -82,9 +82,9 @@ const AddInput = ({ placeholder, onAdd }) => {
         onChange={(e) => setV(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), submit())}
         placeholder={placeholder}
-        className="w-44 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
+        className="w-44 rounded-lg border border-primary-light bg-white px-2.5 py-1.5 text-xs text-primary placeholder:text-primary/45 focus:border-accent focus:outline-none"
       />
-      <button type="button" onClick={submit} className="rounded-lg bg-lime-400 p-1.5 text-slate-950 hover:bg-lime-300 cursor-pointer" aria-label="Add">
+      <button type="button" onClick={submit} className="rounded-lg bg-accent p-1.5 text-primary hover:bg-accent/90 cursor-pointer" aria-label="Add">
         <Plus className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -92,11 +92,11 @@ const AddInput = ({ placeholder, onAdd }) => {
 }
 
 const Section = ({ title, hint, action, children }) => (
-  <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+  <div className="space-y-2.5 rounded-xl border border-primary-light bg-cream p-4">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800">{title}</h4>
-        {hint && <p className="mt-0.5 text-[11px] text-slate-400">{hint}</p>}
+        <h4 className="text-xs font-extrabold uppercase tracking-wider text-primary">{title}</h4>
+        {hint && <p className="mt-0.5 text-[11px] text-primary/45">{hint}</p>}
       </div>
       {action}
     </div>
@@ -281,20 +281,20 @@ const AddCategory = () => {
   const pg = usePagination(shown, { size: 6, resetOn: [search, show] })
 
   return (
-    <div className="min-h-screen space-y-6 text-slate-800">
+    <div className="min-h-screen space-y-6 text-primary">
       {/* hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-lime-300 via-lime-200 to-emerald-100 p-6 shadow-sm ring-1 ring-lime-300/60 sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-accent/60 via-accent/25 to-primary-light p-6 shadow-sm ring-1 ring-accent/60 sm:p-8">
         <div className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/40 blur-2xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-900/70">Catalog</p>
-            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Categories</h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-700">Main categories are the departments shoppers browse by. Add optional sub categories inside them - products can go into a sub category, or straight into the main one.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary/70">Catalog</p>
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-primary sm:text-4xl">Categories</h1>
+            <p className="mt-2 text-sm leading-relaxed text-primary/80">Main categories are the departments shoppers browse by. Add optional sub categories inside them - products can go into a sub category, or straight into the main one.</p>
             <div className="mt-5 flex flex-wrap gap-2.5">
-              <button onClick={() => openCreate()} className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-slate-900/20 hover:bg-slate-800 cursor-pointer">
+              <button onClick={() => openCreate()} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-primary/20 hover:bg-primary/90 cursor-pointer">
                 <Plus className="h-4 w-4 stroke-[3]" /> Add main category
               </button>
-              <button onClick={importStandard} disabled={importing} className="inline-flex items-center gap-2 rounded-xl border border-slate-900/15 bg-white/70 px-5 py-3 text-sm font-bold text-slate-900 hover:bg-white disabled:opacity-50 cursor-pointer">
+              <button onClick={importStandard} disabled={importing} className="inline-flex items-center gap-2 rounded-xl border border-primary/15 bg-white/70 px-5 py-3 text-sm font-bold text-primary hover:bg-white disabled:opacity-50 cursor-pointer">
                 <Download className="h-4 w-4" /> {importing ? 'Adding...' : 'Import standard set'}
               </button>
             </div>
@@ -302,8 +302,8 @@ const AddCategory = () => {
           <div className="grid grid-cols-3 gap-3 lg:w-[420px]">
             {[['Main categories', mains.length], ['Sub categories', subCount], ['Products', totalProducts]].map(([l, v]) => (
               <div key={l} className="rounded-2xl bg-white/70 px-4 py-4 text-center ring-1 ring-white backdrop-blur">
-                <p className="text-3xl font-extrabold leading-none text-slate-900">{v}</p>
-                <p className="mt-1.5 text-[11px] font-semibold text-slate-600">{l}</p>
+                <p className="text-3xl font-extrabold leading-none text-primary">{v}</p>
+                <p className="mt-1.5 text-[11px] font-semibold text-primary/70">{l}</p>
               </div>
             ))}
           </div>
@@ -311,15 +311,15 @@ const AddCategory = () => {
       </section>
 
       {/* toolbar */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+      <section className="flex flex-col gap-3 rounded-2xl border border-primary-light bg-white p-4 shadow-sm sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search main or sub categories..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-lime-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-200" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/45" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search main or sub categories..." className="w-full rounded-xl border border-primary-light bg-cream py-2.5 pl-10 pr-3.5 text-sm text-primary placeholder:text-primary/45 focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/30" />
         </div>
-        <div className="inline-flex rounded-xl bg-slate-100 p-1">
+        <div className="inline-flex rounded-xl bg-primary-soft p-1">
           {[['all', 'All', mains.length], ['used', 'With products', withProducts], ['empty', 'Empty', empty]].map(([v, l, n]) => (
-            <button key={v} onClick={() => setShow(v)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${show === v ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800'}`}>
-              {l} <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${show === v ? 'bg-lime-200 text-lime-900' : 'bg-slate-200 text-slate-600'}`}>{n}</span>
+            <button key={v} onClick={() => setShow(v)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${show === v ? 'bg-white text-primary shadow-sm ring-1 ring-primary-light' : 'text-primary/60 hover:text-primary'}`}>
+              {l} <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] ${show === v ? 'bg-accent/30 text-primary' : 'bg-primary-light text-primary/70'}`}>{n}</span>
             </button>
           ))}
         </div>
@@ -327,19 +327,19 @@ const AddCategory = () => {
 
       {/* list */}
       {loading ? (
-        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Loading categories...</div>
+        <div className="animate-pulse rounded-2xl border border-primary-light bg-white py-24 text-center text-sm font-semibold text-primary">Loading categories...</div>
       ) : mains.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center">
-          <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-lime-50 text-lime-600"><Layers className="h-8 w-8" /></span>
-          <p className="text-lg font-extrabold text-slate-900">No categories yet</p>
-          <p className="mt-1 max-w-sm text-sm text-slate-500">Start with the standard Amazon / Flipkart style departments, then add sub categories inside them.</p>
-          <button onClick={importStandard} disabled={importing} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-lime-400 px-5 py-2.5 text-sm font-extrabold text-slate-900 hover:bg-lime-300 cursor-pointer"><Download className="h-4 w-4" /> Import standard categories</button>
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-primary/20 bg-white p-14 text-center">
+          <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-primary"><Layers className="h-8 w-8" /></span>
+          <p className="text-lg font-extrabold text-primary">No categories yet</p>
+          <p className="mt-1 max-w-sm text-sm text-primary/60">Start with the standard Amazon / Flipkart style departments, then add sub categories inside them.</p>
+          <button onClick={importStandard} disabled={importing} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-extrabold text-primary hover:bg-accent/90 cursor-pointer"><Download className="h-4 w-4" /> Import standard categories</button>
         </div>
       ) : shown.length === 0 ? (
-        <p className="rounded-2xl border border-slate-200 bg-white py-14 text-center text-sm text-slate-500">No category matches your search.</p>
+        <p className="rounded-2xl border border-primary-light bg-white py-14 text-center text-sm text-primary/60">No category matches your search.</p>
       ) : (
         <>
-          <p className="text-xs font-semibold text-slate-500">Showing {shown.length} of {mains.length} main categories · {subCount} sub categories</p>
+          <p className="text-xs font-semibold text-primary/60">Showing {shown.length} of {mains.length} main categories · {subCount} sub categories</p>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-3">
             {pg.items.map((cat) => {
               const g = splitAttributes(cat.attributes || [])
@@ -347,11 +347,11 @@ const AddCategory = () => {
               const direct = Number(cat.direct_count ?? 0)
               const subs = subsOf[String(cat.id)] || []
               return (
-                <article key={cat.id} className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:shadow-xl hover:shadow-slate-900/10">
-                  <div className="relative h-36 overflow-hidden bg-slate-100">
+                <article key={cat.id} className="group flex flex-col overflow-hidden rounded-3xl border border-primary-light bg-white shadow-sm transition duration-200 hover:shadow-xl hover:shadow-primary/10">
+                  <div className="relative h-36 overflow-hidden bg-primary-soft">
                     <img src={cat.image_url} alt={cat.name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/10 to-transparent" />
-                    <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow ${count > 0 ? 'bg-lime-400 text-slate-900' : 'bg-white/90 text-slate-500'}`}>
+                    <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/10 to-transparent" />
+                    <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow ${count > 0 ? 'bg-accent text-primary' : 'bg-white/90 text-primary/60'}`}>
                       <Package className="h-3 w-3" /> {count} product{count === 1 ? '' : 's'}
                     </span>
                     <div className="absolute bottom-3 left-4 right-4">
@@ -364,39 +364,39 @@ const AddCategory = () => {
 
                   <div className="flex flex-1 flex-col gap-3 p-4">
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{subs.length} sub categor{subs.length === 1 ? 'y' : 'ies'}</span>
-                      <span className="rounded-full bg-lime-50 px-2.5 py-1 text-lime-800 ring-1 ring-lime-200">{direct} directly in {cat.name}</span>
-                      {g.colors.length > 0 && <span className="rounded-full bg-lime-50 px-2.5 py-1 text-lime-800 ring-1 ring-lime-200">🎨 {g.colors.length}</span>}
+                      <span className="rounded-full bg-primary-soft px-2.5 py-1 text-primary/80">{subs.length} sub categor{subs.length === 1 ? 'y' : 'ies'}</span>
+                      <span className="rounded-full bg-accent/10 px-2.5 py-1 text-primary ring-1 ring-accent/30">{direct} directly in {cat.name}</span>
+                      {g.colors.length > 0 && <span className="rounded-full bg-accent/10 px-2.5 py-1 text-primary ring-1 ring-accent/30">🎨 {g.colors.length}</span>}
                       {g.sizes.length > 0 && <span className="rounded-full bg-sky-50 px-2.5 py-1 text-sky-800 ring-1 ring-sky-200">📏 {g.sizes.length}</span>}
                       {g.packs.length > 0 && <span className="rounded-full bg-violet-50 px-2.5 py-1 text-violet-800 ring-1 ring-violet-200">📦 {g.packs.length}</span>}
                       {g.specs.length > 0 && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-800 ring-1 ring-amber-200">📝 {g.specs.length}</span>}
                     </div>
 
                     {/* sub categories */}
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2">
+                    <div className="rounded-2xl border border-primary-light bg-cream p-2">
                       {subs.length === 0 ? (
-                        <p className="px-2 py-3 text-center text-xs text-slate-400">No sub categories - products are added straight to <b className="capitalize text-slate-600">{cat.name}</b>.</p>
+                        <p className="px-2 py-3 text-center text-xs text-primary/45">No sub categories - products are added straight to <b className="capitalize text-primary/70">{cat.name}</b>.</p>
                       ) : (
-                        <ul className="divide-y divide-slate-200/70">
+                        <ul className="divide-y divide-primary-light/70">
                           {subs.map((sc) => (
                             <li key={sc.id} className="flex items-center gap-2 px-2 py-2">
-                              <CornerDownRight className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                              <CornerDownRight className="h-3.5 w-3.5 shrink-0 text-primary/30" />
                               <div className="min-w-0 flex-1">
-                                <p className="truncate text-sm font-bold capitalize text-slate-900">{sc.name}</p>
-                                <button type="button" onClick={() => copyKey(sc.path)} title="Copy navigation key" className="font-mono text-[10px] text-slate-400 hover:text-lime-700 cursor-pointer">/{sc.path}</button>
+                                <p className="truncate text-sm font-bold capitalize text-primary">{sc.name}</p>
+                                <button type="button" onClick={() => copyKey(sc.path)} title="Copy navigation key" className="font-mono text-[10px] text-primary/45 hover:text-primary cursor-pointer">/{sc.path}</button>
                               </div>
-                              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${Number(sc.product_count) > 0 ? 'bg-lime-100 text-lime-800' : 'bg-white text-slate-400 ring-1 ring-slate-200'}`}>{Number(sc.product_count || 0)}</span>
-                              <button onClick={() => openEdit(sc)} className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-slate-300 hover:bg-slate-50 cursor-pointer" aria-label={`Edit ${sc.name}`}><Edit3 className="h-3.5 w-3.5" /></button>
+                              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${Number(sc.product_count) > 0 ? 'bg-accent/20 text-primary' : 'bg-white text-primary/45 ring-1 ring-primary-light'}`}>{Number(sc.product_count || 0)}</span>
+                              <button onClick={() => openEdit(sc)} className="rounded-lg border border-primary-light bg-white p-1.5 text-primary/70 hover:border-primary/20 hover:bg-cream cursor-pointer" aria-label={`Edit ${sc.name}`}><Edit3 className="h-3.5 w-3.5" /></button>
                               <button onClick={() => setToDelete(sc)} className="rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100 cursor-pointer" aria-label={`Delete ${sc.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
                             </li>
                           ))}
                         </ul>
                       )}
-                      <button onClick={() => openCreate(cat)} className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-lime-400 bg-white py-2 text-xs font-bold text-lime-700 hover:bg-lime-50 cursor-pointer"><Plus className="h-3.5 w-3.5" /> Add sub category</button>
+                      <button onClick={() => openCreate(cat)} className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-accent bg-white py-2 text-xs font-bold text-primary hover:bg-accent/10 cursor-pointer"><Plus className="h-3.5 w-3.5" /> Add sub category</button>
                     </div>
 
-                    <div className="mt-auto grid grid-cols-[1fr_auto] gap-2 border-t border-slate-100 pt-3">
-                      <button onClick={() => openEdit(cat)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"><Edit3 className="h-3.5 w-3.5" /> Edit main category</button>
+                    <div className="mt-auto grid grid-cols-[1fr_auto] gap-2 border-t border-primary-soft pt-3">
+                      <button onClick={() => openEdit(cat)} className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white hover:bg-primary/90 cursor-pointer"><Edit3 className="h-3.5 w-3.5" /> Edit main category</button>
                       <button onClick={() => setToDelete(cat)} className="rounded-xl border border-red-200 bg-red-50 p-2 text-red-600 hover:bg-red-100 cursor-pointer" aria-label={`Delete ${cat.name}`}><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </div>
@@ -419,8 +419,8 @@ const AddCategory = () => {
         subtitle={isSub ? `Inside "${parentName || 'a main category'}". Its options are added on top of the main category options.` : 'Set what shoppers see and which options its products can have.'}
         footer={
           <>
-            <button type="button" disabled={saving} onClick={() => setModalOpen(false)} className="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer">Cancel</button>
-            <button type="button" disabled={saving} onClick={save} className="rounded-xl bg-lime-400 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-lime-300 disabled:opacity-50 cursor-pointer">
+            <button type="button" disabled={saving} onClick={() => setModalOpen(false)} className="rounded-xl bg-primary-soft px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary-light cursor-pointer">Cancel</button>
+            <button type="button" disabled={saving} onClick={save} className="rounded-xl bg-accent px-5 py-2.5 text-xs font-bold text-primary hover:bg-accent/90 disabled:opacity-50 cursor-pointer">
               {saving ? 'Saving...' : editing ? 'Save changes' : isSub ? 'Add sub category' : 'Create category'}
             </button>
           </>
@@ -429,36 +429,36 @@ const AddCategory = () => {
         <div className="space-y-4">
           {/* where it lives */}
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-slate-800">Belongs to</span>
+            <span className="text-xs font-semibold text-primary">Belongs to</span>
             <select
               value={form.parentId}
               disabled={!!editing}
               onChange={(e) => setForm({ ...form, parentId: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm capitalize text-slate-900 focus:border-lime-400 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 cursor-pointer"
+              className="w-full rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm capitalize text-primary focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:bg-cream disabled:text-primary/60 cursor-pointer"
             >
               <option value="">None - this is a main category</option>
               {mains.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
-            <span className="block text-[11px] text-slate-400">{editing ? 'A category cannot be moved after it is created.' : isSub ? 'It will appear as a sub category inside the one you picked.' : 'Choose a main category here to create a sub category instead.'}</span>
+            <span className="block text-[11px] text-primary/45">{editing ? 'A category cannot be moved after it is created.' : isSub ? 'It will appear as a sub category inside the one you picked.' : 'Choose a main category here to create a sub category instead.'}</span>
           </label>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
             <label className="block space-y-1.5">
-              <span className="text-xs font-semibold text-slate-800">Category name *</span>
+              <span className="text-xs font-semibold text-primary">Category name *</span>
               <input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder={isSub ? 'e.g. T-Shirts & Casual Shirts' : "e.g. Men's Clothing"}
                 maxLength={60}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
+                className="w-full rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm text-primary placeholder:text-primary/45 focus:border-accent focus:outline-none"
               />
             </label>
             <div className="space-y-1.5">
-              <span className="text-xs font-semibold text-slate-800">Picture</span>
-              <label className="relative flex h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-3 hover:border-lime-400/60">
+              <span className="text-xs font-semibold text-primary">Picture</span>
+              <label className="relative flex h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-dashed border-primary/20 bg-white px-3 hover:border-accent/60">
                 <input type="file" accept="image/*" onChange={pickImage} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-                {form.preview ? <img src={form.preview} alt="" className="h-7 w-7 rounded-md object-cover" /> : <ImagePlus className="h-4 w-4 text-lime-700" />}
-                <span className="max-w-[140px] truncate text-xs text-slate-700">{form.file ? form.file.name : form.preview ? 'Change picture' : 'Upload (optional)'}</span>
+                {form.preview ? <img src={form.preview} alt="" className="h-7 w-7 rounded-md object-cover" /> : <ImagePlus className="h-4 w-4 text-primary" />}
+                <span className="max-w-[140px] truncate text-xs text-primary/80">{form.file ? form.file.name : form.preview ? 'Change picture' : 'Upload (optional)'}</span>
               </label>
             </div>
           </div>
@@ -474,7 +474,7 @@ const AddCategory = () => {
               <button
                 type="button"
                 onClick={() => addMany(specSuggestions)}
-                className="inline-flex items-center gap-1 rounded-lg border border-lime-500/40 bg-lime-50 px-2.5 py-1 text-[10px] font-bold text-lime-800 hover:bg-lime-100 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent/10 px-2.5 py-1 text-[10px] font-bold text-primary hover:bg-accent/20 cursor-pointer"
               >
                 <Sparkles className="h-3 w-3" /> Add suggested specs
               </button>
@@ -488,8 +488,8 @@ const AddCategory = () => {
                   onClick={() => toggleAttr(s)}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
                     hasAttr(s)
-                      ? 'border-lime-500/50 bg-lime-50 text-lime-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                      ? 'border-accent/50 bg-accent/10 text-primary'
+                      : 'border-primary-light bg-white text-primary/70 hover:border-primary/20 hover:text-primary'
                   }`}
                 >
                   {hasAttr(s) ? '✓ ' : '+ '}{s}
@@ -509,7 +509,7 @@ const AddCategory = () => {
               {COLOR_SUGGESTIONS.map((c) => {
                 const a = `Color: ${c}`
                 return (
-                  <button key={c} type="button" onClick={() => toggleAttr(a)} className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${hasAttr(a) ? 'border-lime-500/50 bg-lime-50 text-lime-700' : 'border-slate-200 bg-slate-100 text-slate-500 hover:text-slate-800'}`}>
+                  <button key={c} type="button" onClick={() => toggleAttr(a)} className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${hasAttr(a) ? 'border-accent/50 bg-accent/10 text-primary' : 'border-primary-light bg-primary-soft text-primary/60 hover:text-primary'}`}>
                     {hasAttr(a) ? '✓ ' : '+ '}{c}
                   </button>
                 )
@@ -533,7 +533,7 @@ const AddCategory = () => {
             }
           >
             <div className="flex min-h-[28px] flex-wrap items-center gap-1.5">
-              {groups.sizes.length === 0 && <span className="text-[11px] italic text-slate-400">No sizes added.</span>}
+              {groups.sizes.length === 0 && <span className="text-[11px] italic text-primary/45">No sizes added.</span>}
               {groups.sizes.map((s) => <Chip key={s} tone="blue" onRemove={() => removeAttr(s)}>{s}</Chip>)}
               <AddInput placeholder="Custom size..." onAdd={(s) => {
                 if (attrKind(s) !== 'size') toast('"' + s + '" is not a size format, so it will show as a detail. Use S, XL, UK 8, 42, Free Size...', { icon: 'ℹ️' })
@@ -554,7 +554,7 @@ const AddCategory = () => {
             }
           >
             <div className="flex min-h-[28px] flex-wrap items-center gap-1.5">
-              {groups.packs.length === 0 && <span className="text-[11px] italic text-slate-400">No pack sizes added.</span>}
+              {groups.packs.length === 0 && <span className="text-[11px] italic text-primary/45">No pack sizes added.</span>}
               {groups.packs.map((s) => <Chip key={s} tone="blue" onRemove={() => removeAttr(s)}>{s}</Chip>)}
               <AddInput placeholder="e.g. 500gram" onAdd={addAttr} />
             </div>

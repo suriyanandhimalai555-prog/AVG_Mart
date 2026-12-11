@@ -4,11 +4,11 @@ import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 
 const Item = ({ k, v, mono, wrap }) => (
-  <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{k}</p><p className={`mt-1 text-sm font-semibold text-slate-900 ${mono ? 'font-mono uppercase' : ''} ${wrap ? 'break-all' : ''}`}>{v || '-'}</p></div>
+  <div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-wider text-primary/45">{k}</p><p className={`mt-1 text-sm font-semibold text-primary ${mono ? 'font-mono uppercase' : ''} ${wrap ? 'break-all' : ''}`}>{v || '-'}</p></div>
 )
 const Card = ({ icon: I, title, children, className = '' }) => (
-  <section className={`space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm ${className}`}>
-    <h2 className="flex items-center gap-2 border-b border-slate-100 pb-3 text-sm font-extrabold text-slate-900"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-lime-100 text-lime-700"><I className="h-4 w-4" /></span>{title}</h2>
+  <section className={`space-y-4 rounded-3xl border border-primary-light bg-white p-6 shadow-sm ${className}`}>
+    <h2 className="flex items-center gap-2 border-b border-primary-soft pb-3 text-sm font-extrabold text-primary"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/20 text-primary"><I className="h-4 w-4" /></span>{title}</h2>
     {children}
   </section>
 )
@@ -64,22 +64,22 @@ const SellerProfile = () => {
     }
   }
 
-  if (loading) return <div className="flex min-h-[50vh] items-center justify-center gap-3 text-sm font-semibold text-lime-700"><Loader2 className="h-5 w-5 animate-spin" /> Loading merchant profile...</div>
+  if (loading) return <div className="flex min-h-[50vh] items-center justify-center gap-3 text-sm font-semibold text-primary"><Loader2 className="h-5 w-5 animate-spin" /> Loading merchant profile...</div>
   if (!seller) return <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center font-bold text-red-600">Unable to load profile data.</div>
 
   return (
-    <div className="space-y-6 text-slate-800 rounded-2xl bg-slate-50 p-6 shadow-sm sm:p-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+    <div className="space-y-6 text-primary rounded-2xl bg-cream p-6 shadow-sm sm:p-8">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#123A7A] to-primary p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-lime-400 text-slate-900"><Store className="h-8 w-8" /></span>
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-accent text-primary"><Store className="h-8 w-8" /></span>
             <div>
-              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{seller.store_name}</h1><span className="inline-flex items-center gap-1 rounded-full bg-lime-400/20 px-2.5 py-0.5 text-[11px] font-bold capitalize text-lime-300 ring-1 ring-lime-400/40"><CheckCircle2 className="h-3 w-3" />{seller.status || 'Active'}</span></div>
-              <p className="mt-1 text-sm text-slate-300">{seller.store_description || 'No store description provided.'}</p>
+              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{seller.store_name}</h1><span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold capitalize text-emerald-300 ring-1 ring-emerald-400/40"><CheckCircle2 className="h-3 w-3" />{seller.status || 'Active'}</span></div>
+              <p className="mt-1 text-sm text-white/75">{seller.store_description || 'No store description provided.'}</p>
             </div>
           </div>
-          <div className="rounded-2xl bg-white/10 px-5 py-3 ring-1 ring-white/10"><p className="text-[10px] font-bold uppercase tracking-widest text-lime-300">Merchant ID</p><p className="font-mono text-base font-bold">#AVG-SLR-{seller.id}</p></div>
+          <div className="rounded-2xl bg-white/10 px-5 py-3 ring-1 ring-white/10"><p className="text-[10px] font-bold uppercase tracking-widest text-accent">Merchant ID</p><p className="font-mono text-base font-bold">#AVG-SLR-{seller.id}</p></div>
         </div>
       </section>
 
@@ -89,10 +89,10 @@ const SellerProfile = () => {
         </Card>
 
         <Card icon={Gift} title="Referral program">
-          <p className="text-sm text-slate-500">Share your code with other merchants and grow the AVG network.</p>
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-lime-200 bg-lime-50 p-3.5">
-            <div><p className="text-[11px] font-semibold uppercase tracking-wider text-lime-800/70">Your referral code</p><p className="mt-0.5 font-mono text-lg font-extrabold tracking-wider text-lime-800">{seller.referral_code || 'Generating...'}</p></div>
-            <button onClick={handleCopyCode} className="inline-flex items-center gap-2 rounded-xl bg-lime-400 px-4 py-2.5 text-xs font-extrabold text-slate-900 hover:bg-lime-300 cursor-pointer">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Copied' : 'Copy'}</button>
+          <p className="text-sm text-primary/60">Share your code with other merchants and grow the AVG network.</p>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-3.5">
+            <div><p className="text-[11px] font-semibold uppercase tracking-wider text-primary/70">Your referral code</p><p className="mt-0.5 font-mono text-lg font-extrabold tracking-wider text-primary">{seller.referral_code || 'Generating...'}</p></div>
+            <button onClick={handleCopyCode} className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-extrabold text-primary hover:bg-accent/90 cursor-pointer">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? 'Copied' : 'Copy'}</button>
           </div>
         </Card>
 
@@ -103,7 +103,7 @@ const SellerProfile = () => {
         <Card icon={MapPin} title="Shipping & pickup location">
           <Item k="Pickup address" v={seller.pickup_address} />
           <div className="grid grid-cols-3 gap-3"><Item k="City" v={seller.city} /><Item k="State" v={seller.state} /><Item k="Pincode" v={seller.pincode} /></div>
-          <div><p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Fulfilment mode</p><span className="mt-1 inline-block rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{seller.shipping_type === 'standard' ? 'AVG Logistics fulfilled' : 'Self ship / local express'}</span></div>
+          <div><p className="text-[11px] font-semibold uppercase tracking-wider text-primary/45">Fulfilment mode</p><span className="mt-1 inline-block rounded-lg bg-primary-soft px-3 py-1 text-xs font-bold text-primary/80">{seller.shipping_type === 'standard' ? 'AVG Logistics fulfilled' : 'Self ship / local express'}</span></div>
         </Card>
 
         <Card icon={Landmark} title="Bank settlement details" className="md:col-span-2">
@@ -114,19 +114,19 @@ const SellerProfile = () => {
       <section className="flex flex-col gap-4 rounded-3xl border border-red-200 bg-red-50/60 p-6 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1">
           <h2 className="flex items-center gap-2 text-sm font-extrabold text-red-700"><TriangleAlert className="h-4 w-4" /> Danger zone - delete account</h2>
-          <p className="max-w-2xl text-sm text-slate-600">Permanently delete your seller account, store profile, products, payout logs and referral records. This cannot be undone.</p>
+          <p className="max-w-2xl text-sm text-primary/70">Permanently delete your seller account, store profile, products, payout logs and referral records. This cannot be undone.</p>
         </div>
         <button type="button" onClick={() => { setConfirmText(''); setShowDeleteModal(true) }} className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-red-300 bg-white px-5 py-3 text-xs font-bold text-red-600 hover:bg-red-600 hover:text-white cursor-pointer"><Trash2 className="h-4 w-4" /> Delete account</button>
       </section>
 
       <Modal open={showDeleteModal} onClose={() => !deleting && setShowDeleteModal(false)} size="sm" busy={deleting} title="Confirm account deletion" subtitle="All your merchant data will be permanently wiped."
         footer={<>
-          <button type="button" disabled={deleting} onClick={() => setShowDeleteModal(false)} className="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-40 cursor-pointer">Cancel</button>
+          <button type="button" disabled={deleting} onClick={() => setShowDeleteModal(false)} className="rounded-xl bg-primary-soft px-4 py-2.5 text-xs font-semibold text-primary/80 hover:bg-primary-light disabled:opacity-40 cursor-pointer">Cancel</button>
           <button type="button" disabled={deleting || confirmText !== 'DELETE'} onClick={handleDeleteAccount} className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-red-500 disabled:pointer-events-none disabled:opacity-40 cursor-pointer">{deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}{deleting ? 'Deleting...' : 'Permanently delete'}</button>
         </>}>
         <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-slate-600">Type <span className="font-mono font-bold text-red-600">DELETE</span> below to permanently delete <b className="text-slate-900">{seller.store_name}</b> and all its records.</p>
-          <input autoFocus value={confirmText} onChange={(e) => setConfirmText(e.target.value)} disabled={deleting} placeholder="Type DELETE to confirm" className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100" />
+          <p className="text-sm leading-relaxed text-primary/70">Type <span className="font-mono font-bold text-red-600">DELETE</span> below to permanently delete <b className="text-primary">{seller.store_name}</b> and all its records.</p>
+          <input autoFocus value={confirmText} onChange={(e) => setConfirmText(e.target.value)} disabled={deleting} placeholder="Type DELETE to confirm" className="w-full rounded-xl border border-primary-light bg-white px-4 py-2.5 font-mono text-sm font-bold text-primary placeholder:text-primary/45 focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100" />
         </div>
       </Modal>
     </div>

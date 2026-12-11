@@ -9,12 +9,12 @@ const inr = (n) => (n === null || n === undefined ? '-' : `₹${Number(n).toLoca
 
 const Field = ({ label, hint, children }) => (
   <label className="block space-y-1.5">
-    <span className="text-xs font-semibold text-slate-700">{label}</span>
+    <span className="text-xs font-semibold text-primary/80">{label}</span>
     {children}
-    {hint && <span className="block text-[11px] text-slate-400">{hint}</span>}
+    {hint && <span className="block text-[11px] text-primary/45">{hint}</span>}
   </label>
 )
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-lime-500 focus:outline-none focus:ring-2 focus:ring-lime-200'
+const inputCls = 'w-full rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm text-primary placeholder:text-primary/45 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30'
 
 const ShippingChecker = () => {
   const [f, setF] = useState({ pickup_pincode: '', drop_pincode: '', payment_type: 'Prepaid', invoice_amount: '500', weight_grams: '500', length_cm: '10', width_cm: '10', height_cm: '10' })
@@ -50,32 +50,32 @@ const ShippingChecker = () => {
   const cod = res?.input?.payment_type === 'COD'
 
   return (
-    <div className="min-h-screen space-y-6 text-slate-800">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+    <div className="min-h-screen space-y-6 text-primary">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#123A7A] to-primary p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-lime-400 text-slate-900"><Truck className="h-7 w-7" /></span>
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-primary"><Truck className="h-7 w-7" /></span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">Orders & Shipping</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Orders & Shipping</p>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Shipping checker</h1>
-            <p className="mt-1 text-sm text-slate-300">Enter two pincodes to see if a courier serves the route and what it costs.</p>
+            <p className="mt-1 text-sm text-white/75">Enter two pincodes to see if a courier serves the route and what it costs.</p>
           </div>
         </div>
       </section>
 
-      <form onSubmit={check} className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <form onSubmit={check} className="space-y-6 rounded-3xl border border-primary-light bg-white p-5 shadow-sm sm:p-7">
         <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-[1fr_auto_1fr]">
           <Field label="Pickup pincode (seller)">
             <div className="relative"><MapPin className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600" /><input className={`${inputCls} pl-10 text-base font-mono tracking-widest`} inputMode="numeric" maxLength={6} placeholder="612604" value={f.pickup_pincode} onChange={digits('pickup_pincode')} /></div>
           </Field>
-          <span className="mx-auto hidden h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 md:flex"><ArrowRight className="h-5 w-5" /></span>
+          <span className="mx-auto hidden h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary/45 md:flex"><ArrowRight className="h-5 w-5" /></span>
           <Field label="Drop pincode (customer)">
             <div className="relative"><MapPin className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-rose-500" /><input className={`${inputCls} pl-10 text-base font-mono tracking-widest`} inputMode="numeric" maxLength={6} placeholder="562107" value={f.drop_pincode} onChange={digits('drop_pincode')} /></div>
           </Field>
         </div>
 
-        <div className="rounded-2xl bg-slate-50 p-4">
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500"><Package className="h-3.5 w-3.5" /> Parcel details</p>
+        <div className="rounded-2xl bg-cream p-4">
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary/60"><Package className="h-3.5 w-3.5" /> Parcel details</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <Field label="Payment">
               <select className={`${inputCls} cursor-pointer`} value={f.payment_type} onChange={set('payment_type')}><option>Prepaid</option><option>COD</option></select>
@@ -88,7 +88,7 @@ const ShippingChecker = () => {
           </div>
         </div>
 
-        <button disabled={loading} className="inline-flex items-center gap-2 rounded-xl bg-lime-400 px-7 py-3 text-sm font-extrabold text-slate-900 shadow-lg shadow-lime-400/25 hover:bg-lime-300 disabled:opacity-60 cursor-pointer">
+        <button disabled={loading} className="inline-flex items-center gap-2 rounded-xl bg-accent px-7 py-3 text-sm font-extrabold text-primary shadow-lg shadow-accent/25 hover:bg-accent/90 disabled:opacity-60 cursor-pointer">
           <Search className="h-4 w-4 stroke-[2.5]" /> {loading ? 'Checking...' : 'Check availability'}
         </button>
       </form>
@@ -97,60 +97,60 @@ const ShippingChecker = () => {
         <div className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50 p-5">
           <p className="flex items-start gap-3 text-sm text-rose-800"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" /><span><b>Not available: </b>{res.error || 'No courier serves this route.'}</span></p>
           {res.debug && (
-            <details className="pl-8 text-xs text-slate-600">
+            <details className="pl-8 text-xs text-primary/70">
               <summary className="cursor-pointer font-bold text-rose-700 hover:underline">Debug: what Shypfy returned (send this to your developer)</summary>
-              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-rose-100 bg-white p-3 text-slate-700">{JSON.stringify(res.debug, null, 2)}</pre>
+              <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-rose-100 bg-white p-3 text-primary/80">{JSON.stringify(res.debug, null, 2)}</pre>
             </details>
           )}
         </div>
       )}
 
       {res?.serviceable && (
-        <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <section className="space-y-5 rounded-3xl border border-primary-light bg-white p-5 shadow-sm sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="rounded-xl bg-slate-100 px-3 py-1.5 font-mono text-sm font-bold text-slate-800">{res.pickup}</span>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
-              <span className="rounded-xl bg-slate-100 px-3 py-1.5 font-mono text-sm font-bold text-slate-800">{res.drop}</span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-lime-100 px-3 py-1 text-xs font-bold text-lime-800"><CheckCircle2 className="h-3.5 w-3.5" /> Serviceable</span>
+              <span className="rounded-xl bg-primary-soft px-3 py-1.5 font-mono text-sm font-bold text-primary">{res.pickup}</span>
+              <ArrowRight className="h-4 w-4 text-primary/45" />
+              <span className="rounded-xl bg-primary-soft px-3 py-1.5 font-mono text-sm font-bold text-primary">{res.drop}</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800"><CheckCircle2 className="h-3.5 w-3.5" /> Serviceable</span>
             </div>
             {best && (
-              <div className="rounded-2xl bg-gradient-to-br from-lime-300 to-lime-400 px-5 py-3 text-right shadow-md shadow-lime-400/20">
-                <p className="flex items-center justify-end gap-1 text-[11px] font-bold uppercase tracking-wider text-lime-900"><Zap className="h-3 w-3" /> Cheapest delivery</p>
-                <p className="text-3xl font-black text-slate-900">{inr(best.forward.total)}</p>
-                <p className="text-xs font-semibold text-lime-950/80">{best.courier}{best.tat_min != null ? ` · ${best.tat_min}-${best.tat_max} days` : ''}</p>
+              <div className="rounded-2xl bg-gradient-to-br from-accent/80 to-accent px-5 py-3 text-right shadow-md shadow-accent/20">
+                <p className="flex items-center justify-end gap-1 text-[11px] font-bold uppercase tracking-wider text-primary"><Zap className="h-3 w-3" /> Cheapest delivery</p>
+                <p className="text-3xl font-black text-primary">{inr(best.forward.total)}</p>
+                <p className="text-xs font-semibold text-primary/80">{best.courier}{best.tat_min != null ? ` · ${best.tat_min}-${best.tat_max} days` : ''}</p>
               </div>
             )}
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200">
+          <div className="overflow-x-auto rounded-2xl border border-primary-light">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <tr className="bg-cream text-left text-[11px] font-bold uppercase tracking-wider text-primary/60">
                   <th className="px-4 py-3">Courier</th><th className="px-3 py-3">Days</th><th className="px-3 py-3 text-right">Freight</th><th className="px-3 py-3 text-right">Fuel</th>
                   {cod && <th className="px-3 py-3 text-right">COD</th>}
                   <th className="px-3 py-3 text-right">Tax</th><th className="px-3 py-3 text-right">Delivery total</th><th className="px-3 py-3 text-right">Return pickup</th><th className="px-4 py-3 text-right">RTO</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-primary-soft">
                 {opts.map((o, i) => (
-                  <tr key={o.courier + i} className={i === 0 ? 'bg-lime-50' : 'hover:bg-slate-50'}>
-                    <td className="px-4 py-3 font-bold text-slate-900">{o.courier}{i === 0 && <span className="ml-2 rounded bg-lime-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-slate-900">Cheapest</span>}</td>
-                    <td className="px-3 py-3 text-slate-600">{o.tat_min != null ? `${o.tat_min}-${o.tat_max}` : '-'}</td>
-                    <td className="px-3 py-3 text-right text-slate-600">{inr(o.forward.freight)}</td>
-                    <td className="px-3 py-3 text-right text-slate-600">{inr(o.forward.fuel)}</td>
-                    {cod && <td className="px-3 py-3 text-right text-slate-600">{inr(o.forward.cod)}</td>}
-                    <td className="px-3 py-3 text-right text-slate-600">{inr(o.forward.tax)}</td>
-                    <td className="px-3 py-3 text-right font-extrabold text-slate-900">{inr(o.forward.total)}</td>
-                    <td className="px-3 py-3 text-right text-slate-600">{inr(o.reverse.total)}</td>
-                    <td className="px-4 py-3 text-right text-slate-600">{inr(o.rto_total)}</td>
+                  <tr key={o.courier + i} className={i === 0 ? 'bg-accent/10' : 'hover:bg-cream'}>
+                    <td className="px-4 py-3 font-bold text-primary">{o.courier}{i === 0 && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-black uppercase text-primary">Cheapest</span>}</td>
+                    <td className="px-3 py-3 text-primary/70">{o.tat_min != null ? `${o.tat_min}-${o.tat_max}` : '-'}</td>
+                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.freight)}</td>
+                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.fuel)}</td>
+                    {cod && <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.cod)}</td>}
+                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.tax)}</td>
+                    <td className="px-3 py-3 text-right font-extrabold text-primary">{inr(o.forward.total)}</td>
+                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.reverse.total)}</td>
+                    <td className="px-4 py-3 text-right text-primary/70">{inr(o.rto_total)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <p className="text-xs leading-relaxed text-slate-500">Package: {res.input?.spec?.weight} g, {res.input?.spec?.length}×{res.input?.spec?.width}×{res.input?.spec?.height} cm · {res.input?.payment_type} · invoice ₹{res.input?.invoice_amount}. "Return pickup" is the cost to bring the parcel back from the customer. Estimates come from the Shypfy rate card.</p>
+          <p className="text-xs leading-relaxed text-primary/60">Package: {res.input?.spec?.weight} g, {res.input?.spec?.length}×{res.input?.spec?.width}×{res.input?.spec?.height} cm · {res.input?.payment_type} · invoice ₹{res.input?.invoice_amount}. "Return pickup" is the cost to bring the parcel back from the customer. Estimates come from the Shypfy rate card.</p>
         </section>
       )}
     </div>

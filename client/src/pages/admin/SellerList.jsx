@@ -4,8 +4,8 @@ import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 import Pagination, { usePagination } from '../../components/Pagination'
 
-const Row = ({ k, v, mono }) => <p className="flex justify-between gap-3 border-b border-slate-100 py-1.5 last:border-0"><span className="text-slate-500">{k}</span><span className={`text-right font-semibold text-slate-900 break-all ${mono ? 'font-mono' : ''}`}>{v || 'N/A'}</span></p>
-const Box = ({ icon: I, title, children }) => <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs"><h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500"><I className="h-3.5 w-3.5 text-lime-600" />{title}</h4>{children}</div>
+const Row = ({ k, v, mono }) => <p className="flex justify-between gap-3 border-b border-primary-soft py-1.5 last:border-0"><span className="text-primary/60">{k}</span><span className={`text-right font-semibold text-primary break-all ${mono ? 'font-mono' : ''}`}>{v || 'N/A'}</span></p>
+const Box = ({ icon: I, title, children }) => <div className="rounded-2xl border border-primary-light bg-cream p-4 text-xs"><h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary/60"><I className="h-3.5 w-3.5 text-primary" />{title}</h4>{children}</div>
 
 const SellerList = () => {
   const [sellers, setSellers] = useState([])
@@ -39,52 +39,52 @@ const SellerList = () => {
   const s = selectedSeller
 
   return (
-    <div className="min-h-screen space-y-6 text-slate-800">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+    <div className="min-h-screen space-y-6 text-primary">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#123A7A] to-primary p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">People & Money</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">People & Money</p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Registered sellers</h1>
-            <p className="mt-2 text-sm text-slate-300">Store partners, referral lineage, tax and bank details, and pickup locations.</p>
+            <p className="mt-2 text-sm text-white/75">Store partners, referral lineage, tax and bank details, and pickup locations.</p>
           </div>
           <div className="grid grid-cols-2 gap-3 lg:w-80">
-            {[['Sellers', sellers.length, 'text-white'], ['Referred', sellers.filter((x) => x.referred_by_name || x.referred_by_code).length, 'text-lime-300']].map(([l, v, c]) => (
-              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><p className={`text-2xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-slate-300">{l}</p></div>
+            {[['Sellers', sellers.length, 'text-white'], ['Referred', sellers.filter((x) => x.referred_by_name || x.referred_by_code).length, 'text-accent']].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10"><p className={`text-2xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-white/75">{l}</p></div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+      <section className="flex flex-col gap-3 rounded-2xl border border-primary-light bg-white p-4 shadow-sm sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search store, owner, referrer, code, GST, city..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm placeholder:text-slate-400 focus:border-lime-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-200" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/45" />
+          <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search store, owner, referrer, code, GST, city..." className="w-full rounded-xl border border-primary-light bg-cream py-2.5 pl-10 pr-3.5 text-sm placeholder:text-primary/45 focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/30" />
         </div>
-        <button onClick={fetchSellers} disabled={isLoading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-60"><RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh</button>
+        <button onClick={fetchSellers} disabled={isLoading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-primary-light bg-white px-4 py-2.5 text-xs font-bold text-primary/80 hover:bg-cream cursor-pointer disabled:opacity-60"><RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh</button>
       </section>
 
       {isLoading ? (
-        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Loading sellers...</div>
+        <div className="animate-pulse rounded-2xl border border-primary-light bg-white py-24 text-center text-sm font-semibold text-primary">Loading sellers...</div>
       ) : filtered.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center"><Store className="mb-3 h-8 w-8 text-slate-300" /><p className="text-lg font-extrabold text-slate-900">No sellers found</p></div>
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-primary/20 bg-white p-14 text-center"><Store className="mb-3 h-8 w-8 text-primary/30" /><p className="text-lg font-extrabold text-primary">No sellers found</p></div>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-2xl border border-primary-light bg-white shadow-sm">
             <table className="w-full min-w-[1000px] text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <thead className="border-b border-primary-light bg-cream text-[11px] font-bold uppercase tracking-wider text-primary/60">
                 <tr><th className="px-5 py-3.5">Store & owner</th><th className="px-5 py-3.5">Contact</th><th className="px-5 py-3.5">Referred by</th><th className="px-5 py-3.5">Location</th><th className="px-5 py-3.5">GST / PAN</th><th className="px-5 py-3.5">Shipping</th><th className="px-5 py-3.5 text-center">View</th></tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-primary-soft">
                 {pg.items.map((x) => (
-                  <tr key={x.id || x.email} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime-100 font-extrabold uppercase text-lime-700">{x.store_name ? x.store_name.charAt(0) : 'S'}</span><div><p className="font-bold text-slate-900">{x.store_name || 'N/A'}</p><p className="text-xs text-slate-500">Owner: {x.owner_name}</p>{x.referral_code && <span className="mt-1 inline-block rounded bg-lime-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-lime-800 ring-1 ring-lime-200">{x.referral_code}</span>}</div></div></td>
-                    <td className="space-y-1 px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-slate-700"><Mail className="h-3 w-3 text-slate-400" />{x.email}</p><p className="flex items-center gap-1.5 text-slate-500"><Phone className="h-3 w-3 text-slate-400" />{x.phone || 'N/A'}</p></td>
-                    <td className="px-5 py-4 text-xs">{x.referred_by_name || x.referred_by_code ? <div className="space-y-0.5"><p className="flex items-center gap-1.5 font-bold text-slate-900"><UserCheck className="h-3.5 w-3.5 text-lime-600" />{x.referred_by_name || x.referred_by_store}</p>{x.referred_by_store && x.referred_by_name && <p className="pl-5 text-slate-500">{x.referred_by_store}</p>}{x.referred_by_code && <span className="ml-5 inline-block rounded bg-lime-50 px-2 py-0.5 font-mono text-[10px] font-bold text-lime-800 ring-1 ring-lime-200">{x.referred_by_code}</span>}</div> : <span className="text-slate-400">Direct / None</span>}</td>
-                    <td className="px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-slate-700"><MapPin className="h-3 w-3 text-lime-600" />{x.city ? `${x.city}, ${x.state}` : 'N/A'}</p><p className="pl-5 font-mono text-slate-400">{x.pincode}</p></td>
-                    <td className="px-5 py-4 font-mono text-xs"><p className="text-slate-800">GST: {x.gst_number || 'N/A'}</p><p className="text-slate-500">PAN: {x.pan_number || 'N/A'}</p></td>
-                    <td className="px-5 py-4"><span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase text-slate-700">{x.shipping_type || 'Standard'}</span></td>
-                    <td className="px-5 py-4 text-center"><button onClick={() => setSelectedSeller(x)} title="View full details" className="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:border-lime-400 hover:bg-lime-400 hover:text-slate-900 cursor-pointer"><Eye className="h-4 w-4" /></button></td>
+                  <tr key={x.id || x.email} className="hover:bg-cream/70">
+                    <td className="px-5 py-4"><div className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 font-extrabold uppercase text-primary">{x.store_name ? x.store_name.charAt(0) : 'S'}</span><div><p className="font-bold text-primary">{x.store_name || 'N/A'}</p><p className="text-xs text-primary/60">Owner: {x.owner_name}</p>{x.referral_code && <span className="mt-1 inline-block rounded bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary ring-1 ring-accent/30">{x.referral_code}</span>}</div></div></td>
+                    <td className="space-y-1 px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-primary/80"><Mail className="h-3 w-3 text-primary/45" />{x.email}</p><p className="flex items-center gap-1.5 text-primary/60"><Phone className="h-3 w-3 text-primary/45" />{x.phone || 'N/A'}</p></td>
+                    <td className="px-5 py-4 text-xs">{x.referred_by_name || x.referred_by_code ? <div className="space-y-0.5"><p className="flex items-center gap-1.5 font-bold text-primary"><UserCheck className="h-3.5 w-3.5 text-primary" />{x.referred_by_name || x.referred_by_store}</p>{x.referred_by_store && x.referred_by_name && <p className="pl-5 text-primary/60">{x.referred_by_store}</p>}{x.referred_by_code && <span className="ml-5 inline-block rounded bg-accent/10 px-2 py-0.5 font-mono text-[10px] font-bold text-primary ring-1 ring-accent/30">{x.referred_by_code}</span>}</div> : <span className="text-primary/45">Direct / None</span>}</td>
+                    <td className="px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-primary/80"><MapPin className="h-3 w-3 text-primary" />{x.city ? `${x.city}, ${x.state}` : 'N/A'}</p><p className="pl-5 font-mono text-primary/45">{x.pincode}</p></td>
+                    <td className="px-5 py-4 font-mono text-xs"><p className="text-primary">GST: {x.gst_number || 'N/A'}</p><p className="text-primary/60">PAN: {x.pan_number || 'N/A'}</p></td>
+                    <td className="px-5 py-4"><span className="rounded-md bg-primary-soft px-2.5 py-1 text-[11px] font-bold uppercase text-primary/80">{x.shipping_type || 'Standard'}</span></td>
+                    <td className="px-5 py-4 text-center"><button onClick={() => setSelectedSeller(x)} title="View full details" className="rounded-xl border border-primary-light bg-white p-2 text-primary/70 hover:border-accent hover:bg-accent hover:text-primary cursor-pointer"><Eye className="h-4 w-4" /></button></td>
                   </tr>
                 ))}
               </tbody>
@@ -97,9 +97,9 @@ const SellerList = () => {
       <Modal open={!!s} onClose={() => setSelectedSeller(null)} size="lg" title={s?.store_name || 'Seller'} subtitle={s?.store_description || 'No store bio provided.'}>
         {s && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-lime-200 bg-lime-50 p-4 text-xs">
-              <span className="flex items-center gap-2 text-slate-700"><UserCheck className="h-4 w-4 text-lime-600" />Referred by: <b className="text-slate-900">{s.referred_by_name ? `${s.referred_by_name}${s.referred_by_store ? ` (${s.referred_by_store})` : ''}` : 'Direct / No referrer'}</b></span>
-              {s.referred_by_code && <span className="rounded-lg bg-white px-2.5 py-1 font-mono font-bold text-lime-800 ring-1 ring-lime-300">Code: {s.referred_by_code}</span>}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/30 bg-accent/10 p-4 text-xs">
+              <span className="flex items-center gap-2 text-primary/80"><UserCheck className="h-4 w-4 text-primary" />Referred by: <b className="text-primary">{s.referred_by_name ? `${s.referred_by_name}${s.referred_by_store ? ` (${s.referred_by_store})` : ''}` : 'Direct / No referrer'}</b></span>
+              {s.referred_by_code && <span className="rounded-lg bg-white px-2.5 py-1 font-mono font-bold text-primary ring-1 ring-accent/50">Code: {s.referred_by_code}</span>}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Box icon={Store} title="Owner & store"><Row k="Owner" v={s.owner_name} /><Row k="Referral code" v={s.referral_code} mono /><Row k="Email" v={s.email} /><Row k="Phone" v={s.phone} /><Row k="Shipping" v={s.shipping_type} /></Box>

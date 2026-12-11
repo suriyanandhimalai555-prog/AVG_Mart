@@ -21,21 +21,21 @@ const STATUS_STYLE = {
   received: 'bg-indigo-100 text-indigo-800 ring-indigo-200',
   refund_pending: 'bg-orange-100 text-orange-800 ring-orange-200',
   refund_failed: 'bg-rose-100 text-rose-700 ring-rose-200',
-  refunded: 'bg-lime-100 text-lime-800 ring-lime-200',
-  rejected: 'bg-slate-100 text-slate-600 ring-slate-200',
-  cancelled: 'bg-slate-100 text-slate-600 ring-slate-200'
+  refunded: 'bg-emerald-100 text-emerald-800 ring-emerald-200',
+  rejected: 'bg-primary-soft text-primary/70 ring-primary-light',
+  cancelled: 'bg-primary-soft text-primary/70 ring-primary-light'
 }
 const STATUS_LABEL = { reverse_delivered: 'delivered to seller', picked_up: 'picked up from customer' }
 const label = (s) => STATUS_LABEL[s] || String(s || '').replace(/_/g, ' ')
 const cap = (s) => label(s).replace(/^./, (c) => c.toUpperCase())
 
 const Address = ({ title, a, tone }) => (
-  <div className="min-w-[220px] flex-1 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+  <div className="min-w-[220px] flex-1 rounded-2xl border border-primary-light bg-cream p-3.5">
     <p className={`mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${tone}`}><MapPin className="h-3.5 w-3.5" />{title}</p>
-    <p className="font-bold text-slate-900">{a?.name}</p>
-    <p className="text-slate-600">{a?.address}</p>
-    <p className="text-slate-600">{[a?.city, a?.state, a?.pin].filter(Boolean).join(', ')}</p>
-    <p className="text-slate-600">Phone: {a?.phone}</p>
+    <p className="font-bold text-primary">{a?.name}</p>
+    <p className="text-primary/70">{a?.address}</p>
+    <p className="text-primary/70">{[a?.city, a?.state, a?.pin].filter(Boolean).join(', ')}</p>
+    <p className="text-primary/70">Phone: {a?.phone}</p>
   </div>
 )
 
@@ -114,7 +114,7 @@ const AdminReturns = () => {
     <button
       disabled={busyId === row.id}
       onClick={onClick}
-      className={`rounded-lg border px-3 py-2 text-xs font-bold cursor-pointer disabled:opacity-50 ${tone === 'danger' ? 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : tone === 'green' ? 'border-lime-400 bg-lime-400 text-slate-900 hover:bg-lime-300' : 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800'}`}
+      className={`rounded-lg border px-3 py-2 text-xs font-bold cursor-pointer disabled:opacity-50 ${tone === 'danger' ? 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : tone === 'green' ? 'border-accent bg-accent text-primary hover:bg-accent/90' : 'border-primary bg-primary text-white hover:bg-primary/90'}`}
     >
       {children}
     </button>
@@ -133,41 +133,41 @@ const AdminReturns = () => {
   const refundValue = rows.filter((r) => r.status === 'refunded').reduce((n, r) => n + Number(r.refund_amount || 0), 0)
 
   return (
-    <div className="min-h-screen space-y-6 text-slate-800">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-lg sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-lime-400/20 blur-3xl" />
+    <div className="min-h-screen space-y-6 text-primary">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-[#123A7A] to-primary p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-lime-300">Orders & Shipping</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-accent">Orders & Shipping</p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Returns & refunds</h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">Approve returns, follow the courier from customer to seller, then refund the customer.</p>
+            <p className="mt-2 text-sm leading-relaxed text-white/75">Approve returns, follow the courier from customer to seller, then refund the customer.</p>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:w-[540px]">
-            {[['All returns', rows.length, 'text-white'], ['Open', open, 'text-sky-300'], ['Need action', needsAction, 'text-amber-300'], ['Refunded', `₹${refundValue.toLocaleString('en-IN')}`, 'text-lime-300']].map(([l, v, c]) => (
-              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10 backdrop-blur"><p className={`truncate text-2xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-slate-300">{l}</p></div>
+            {[['All returns', rows.length, 'text-white'], ['Open', open, 'text-sky-300'], ['Need action', needsAction, 'text-amber-300'], ['Refunded', `₹${refundValue.toLocaleString('en-IN')}`, 'text-emerald-300']].map(([l, v, c]) => (
+              <div key={l} className="rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/10 backdrop-blur"><p className={`truncate text-2xl font-extrabold leading-none ${c}`}>{v}</p><p className="mt-1.5 text-xs font-medium text-white/75">{l}</p></div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center">
+      <section className="flex flex-col gap-3 rounded-2xl border border-primary-light bg-white p-4 shadow-sm lg:flex-row lg:items-center">
         <div className="relative flex-1">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by return id, order id, customer, email or reason..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm placeholder:text-slate-400 focus:border-lime-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-lime-200" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/45" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by return id, order id, customer, email or reason..." className="w-full rounded-xl border border-primary-light bg-cream py-2.5 pl-10 pr-3.5 text-sm placeholder:text-primary/45 focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/30" />
         </div>
-        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold capitalize text-slate-700 focus:border-lime-500 focus:outline-none cursor-pointer">
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm font-semibold capitalize text-primary/80 focus:border-accent focus:outline-none cursor-pointer">
           <option value="">All statuses</option>
           {Object.keys(STATUS_STYLE).map((s) => <option key={s} value={s}>{cap(s)}</option>)}
         </select>
-        <button onClick={load} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</button>
+        <button onClick={load} disabled={loading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-primary-light bg-white px-4 py-2.5 text-xs font-bold text-primary/80 hover:bg-cream disabled:opacity-60 cursor-pointer"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</button>
       </section>
 
       {loading ? (
-        <div className="animate-pulse rounded-2xl border border-slate-200 bg-white py-24 text-center text-sm font-semibold text-lime-700">Loading returns...</div>
+        <div className="animate-pulse rounded-2xl border border-primary-light bg-white py-24 text-center text-sm font-semibold text-primary">Loading returns...</div>
       ) : shown.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-slate-300 bg-white p-14 text-center">
-          <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-lime-50 text-lime-600"><Undo2 className="h-8 w-8" /></span>
-          <p className="text-lg font-extrabold text-slate-900">{rows.length === 0 ? 'No return requests' : 'Nothing matches these filters'}</p>
+        <div className="flex flex-col items-center rounded-3xl border-2 border-dashed border-primary/20 bg-white p-14 text-center">
+          <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-primary"><Undo2 className="h-8 w-8" /></span>
+          <p className="text-lg font-extrabold text-primary">{rows.length === 0 ? 'No return requests' : 'Nothing matches these filters'}</p>
         </div>
       ) : (
         <>
@@ -176,33 +176,33 @@ const AdminReturns = () => {
               const ships = r.shipments || []
               const deliveredAll = ships.length > 0 && ships.every((s) => s.delivered_at)
               return (
-                <article key={r.id} className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 text-sm shadow-sm">
+                <article key={r.id} className="space-y-4 rounded-3xl border border-primary-light bg-white p-5 text-sm shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="font-mono text-base font-extrabold text-slate-900">Return #{r.id} <span className="font-sans font-semibold text-slate-400">·</span> Order {r.order_id}</p>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500"><User className="h-3.5 w-3.5" />{r.customer || 'Customer'} ({r.email || '-'}) · {new Date(r.created_at).toLocaleString('en-IN')} · <b className="text-slate-700">{r.payment_id === 'CASH_ON_DELIVERY' ? 'COD' : 'Prepaid'}</b></p>
+                      <p className="font-mono text-base font-extrabold text-primary">Return #{r.id} <span className="font-sans font-semibold text-primary/45">·</span> Order {r.order_id}</p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-primary/60"><User className="h-3.5 w-3.5" />{r.customer || 'Customer'} ({r.email || '-'}) · {new Date(r.created_at).toLocaleString('en-IN')} · <b className="text-primary/80">{r.payment_id === 'CASH_ON_DELIVERY' ? 'COD' : 'Prepaid'}</b></p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[r.status] || 'bg-slate-100 text-slate-600 ring-slate-200'}`}>{cap(r.status)}</span>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${STATUS_STYLE[r.status] || 'bg-primary-soft text-primary/70 ring-primary-light'}`}>{cap(r.status)}</span>
                   </div>
 
-                  <div className="space-y-2 rounded-2xl bg-slate-50 p-3">
+                  <div className="space-y-2 rounded-2xl bg-cream p-3">
                     {(r.items || []).map((i) => (
                       <div key={i.product_id} className="flex items-center gap-3">
-                        <img src={i.image} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 bg-white object-contain" />
-                        <span className="font-bold text-slate-900">{i.name}</span>
-                        <span className="text-slate-500">×{i.quantity} @ ₹{i.price}</span>
+                        <img src={i.image} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-primary-light bg-white object-contain" />
+                        <span className="font-bold text-primary">{i.name}</span>
+                        <span className="text-primary/60">×{i.quantity} @ ₹{i.price}</span>
                       </div>
                     ))}
                   </div>
 
-                  <p className="text-slate-700">
+                  <p className="text-primary/80">
                     <b>Reason:</b> {r.reason}{r.comment ? ` — "${r.comment}"` : ''}
                     {r.status === 'rejected' && r.admin_note ? <span className="mt-1 block text-rose-700"><b>Rejected:</b> {r.admin_note}</span> : null}
                   </p>
 
                   {showPackages(r) && (
                     <div className="space-y-3">
-                      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><Truck className="h-4 w-4" /> Reverse pickup · customer <ArrowRight className="h-3.5 w-3.5" /> seller</p>
+                      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary/60"><Truck className="h-4 w-4" /> Reverse pickup · customer <ArrowRight className="h-3.5 w-3.5" /> seller</p>
                       {ships.length === 0 && (
                         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3.5">
                           <span className="flex items-center gap-2 font-semibold text-amber-800"><AlertTriangle className="h-4 w-4" /> No reverse pickup has been created for this return yet.</span>
@@ -211,22 +211,22 @@ const AdminReturns = () => {
                       )}
                       <ShippingCost kind="return" id={r.id} />
                       {ships.map((s) => (
-                        <div key={s.id} className="space-y-3 rounded-2xl border border-slate-200 p-4">
+                        <div key={s.id} className="space-y-3 rounded-2xl border border-primary-light p-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="flex items-center gap-2 font-extrabold text-slate-900"><Package className="h-4 w-4 text-slate-400" />
+                            <p className="flex items-center gap-2 font-extrabold text-primary"><Package className="h-4 w-4 text-primary/45" />
                               {s.seller_key === 'DEFAULT' ? 'AVG Mart stock' : `Seller #${s.seller_key}`}
-                              <span className="font-medium text-slate-500">— {(s.items || []).map((i) => `${i.name} ×${i.quantity}`).join(', ')}</span>
+                              <span className="font-medium text-primary/60">— {(s.items || []).map((i) => `${i.name} ×${i.quantity}`).join(', ')}</span>
                             </p>
                             <div className="flex flex-wrap items-center gap-2">
-                              {s.tracking_id && <span className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-slate-800">{s.tracking_id}</span>}
-                              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold capitalize text-slate-700">{s.delivered_at ? 'delivered to seller' : s.picked_at ? 'picked up from customer' : String(s.booking_status || '').replace(/_/g, ' ')}</span>
+                              {s.tracking_id && <span className="rounded-lg bg-primary-soft px-2.5 py-1 font-mono text-xs font-bold text-primary">{s.tracking_id}</span>}
+                              <span className="rounded-full border border-primary-light bg-white px-2.5 py-1 text-[11px] font-bold capitalize text-primary/80">{s.delivered_at ? 'delivered to seller' : s.picked_at ? 'picked up from customer' : String(s.booking_status || '').replace(/_/g, ' ')}</span>
                             </div>
                           </div>
                           <div className="flex flex-wrap gap-3">
                             <Address title="Pickup from customer" a={s.pickup} tone="text-emerald-700" />
                             <Address title="Deliver to seller" a={s.drop_to} tone="text-sky-700" />
                           </div>
-                          {s.courier_status && <p className="text-slate-500">Courier status: <b className="text-slate-800">{s.courier_status}</b></p>}
+                          {s.courier_status && <p className="text-primary/60">Courier status: <b className="text-primary">{s.courier_status}</b></p>}
                           {s.error && !s.tracking_id && (
                             <div className="break-words rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700">
                               Pickup not booked automatically: {s.error}
@@ -248,13 +248,13 @@ const AdminReturns = () => {
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary-soft pt-4">
                     <div>
-                      <p className="flex items-center gap-1 text-base font-extrabold text-slate-900"><IndianRupee className="h-4 w-4" />Refund {Number(r.refund_amount).toLocaleString('en-IN')}
-                        <span className="ml-1 text-sm font-medium text-slate-500">{r.refund_method === 'manual' ? `→ UPI ${r.payout_upi}` : '→ original payment method (Razorpay)'}</span>
-                        {(r.refunds || []).map((f) => <span key={f.id} className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">{f.status}{f.error ? `: ${f.error}` : ''}</span>)}
+                      <p className="flex items-center gap-1 text-base font-extrabold text-primary"><IndianRupee className="h-4 w-4" />Refund {Number(r.refund_amount).toLocaleString('en-IN')}
+                        <span className="ml-1 text-sm font-medium text-primary/60">{r.refund_method === 'manual' ? `→ UPI ${r.payout_upi}` : '→ original payment method (Razorpay)'}</span>
+                        {(r.refunds || []).map((f) => <span key={f.id} className="ml-2 rounded bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary/70">{f.status}{f.error ? `: ${f.error}` : ''}</span>)}
                       </p>
-                      {['approved', 'picked_up'].includes(r.status) && !deliveredAll && <p className="mt-0.5 text-xs text-slate-500">Refund unlocks after the item reaches the seller.</p>}
+                      {['approved', 'picked_up'].includes(r.status) && !deliveredAll && <p className="mt-0.5 text-xs text-primary/60">Refund unlocks after the item reaches the seller.</p>}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {r.status === 'requested' && (<><Btn row={r} onClick={() => approve(r)}>Approve</Btn><Btn row={r} tone="danger" onClick={() => reject(r)}>Reject</Btn></>)}
@@ -279,23 +279,23 @@ const AdminReturns = () => {
         title={dlg?.title || ''}
         footer={dlg && (
           <>
-            <button onClick={closeDlg} className="rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 cursor-pointer">Cancel</button>
-            <button onClick={okDlg} className={`rounded-xl px-5 py-2.5 text-xs font-extrabold cursor-pointer ${dlg.tone === 'danger' ? 'bg-red-600 text-white hover:bg-red-500' : dlg.tone === 'green' ? 'bg-lime-400 text-slate-900 hover:bg-lime-300' : 'bg-slate-900 text-white hover:bg-slate-800'}`}>{dlg.confirmText || 'Confirm'}</button>
+            <button onClick={closeDlg} className="rounded-xl bg-primary-soft px-4 py-2.5 text-xs font-semibold text-primary/80 hover:bg-primary-light cursor-pointer">Cancel</button>
+            <button onClick={okDlg} className={`rounded-xl px-5 py-2.5 text-xs font-extrabold cursor-pointer ${dlg.tone === 'danger' ? 'bg-red-600 text-white hover:bg-red-500' : dlg.tone === 'green' ? 'bg-accent text-primary hover:bg-accent/90' : 'bg-primary text-white hover:bg-primary/90'}`}>{dlg.confirmText || 'Confirm'}</button>
           </>
         )}
       >
         {dlg && (
           <div className="space-y-4">
-            {dlg.message && <p className="text-sm leading-relaxed text-slate-600">{dlg.message}</p>}
+            {dlg.message && <p className="text-sm leading-relaxed text-primary/70">{dlg.message}</p>}
             {dlg.field && (
               <label className="block space-y-1.5">
-                <span className="text-xs font-semibold text-slate-700">{dlg.field.label} *</span>
-                <input autoFocus value={dlgText} onChange={(e) => setDlgText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && okDlg()} placeholder={dlg.field.placeholder} className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-lime-500 focus:outline-none focus:ring-2 focus:ring-lime-200" />
+                <span className="text-xs font-semibold text-primary/80">{dlg.field.label} *</span>
+                <input autoFocus value={dlgText} onChange={(e) => setDlgText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && okDlg()} placeholder={dlg.field.placeholder} className="w-full rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm text-primary placeholder:text-primary/45 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30" />
               </label>
             )}
             {dlg.checkbox && (
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-                <input type="checkbox" checked={dlgCheck} onChange={(e) => setDlgCheck(e.target.checked)} className="mt-0.5 h-4 w-4 accent-lime-500" />
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-primary-light bg-cream p-3 text-sm text-primary/80">
+                <input type="checkbox" checked={dlgCheck} onChange={(e) => setDlgCheck(e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent" />
                 {dlg.checkbox.label}
               </label>
             )}
