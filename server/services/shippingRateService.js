@@ -29,7 +29,9 @@ export const __setHttpForTests = (fn) => { httpPost = fn; cache.clear(); };
 
 const num = (v) => {
   if (v === undefined || v === null || String(v).trim() === "") return null;
-  const n = Number(String(v ?? "").replace(/[^\d.\-]/g, ""));
+  const cleaned = String(v ?? "").replace(/[^\d.\-]/g, "");
+  if (!/\d/.test(cleaned)) return null; // "SURFACE", "GST" ... are not numbers
+  const n = Number(cleaned);
   return Number.isFinite(n) ? n : null;
 };
 const r2 = (n) => (n === null || n === undefined ? null : Math.round(n * 100) / 100);
@@ -63,26 +65,29 @@ const keyOf = (o, name) => Object.keys(o).find((x) => x.toLowerCase() === name.t
 const TOTAL_KEYS = [
   "totalCharges", "totalCharge", "total_charges", "totalShippingCharges", "totalShippingCharge",
   "totalForwardDeliveredEstimate", "totalEstimate", "estimatedCharges", "estimatedCharge", "estimatedPrice",
-  "shippingCharges", "shippingCharge", "shippingCost", "grandTotal", "totalAmount", "total",
+  "grandTotal", "totalAmount", "total",
+  "shippingCharges", "shippingCharge", "shippingCost",
   "price", "rate", "charges", "charge", "amount", "cost",
 ];
 
-/** Total charge in one option / response object (number or null). */
-const findTotal = (o, depth = 0) => {
+/** Total charge in one option / response object (number or null).
+ *  allowGuess=false -> only well-known "total" style keys (no guessing from other charge-like names). */
+const findTotal = (o, depth = 0, allowGuess = true) => {
   if (o === null || o === undefined || depth > 4) return null;
   if (typeof o !== "object") return num(o);
   if (Array.isArray(o)) return null;
   for (const k of TOTAL_KEYS) {
     const key = keyOf(o, k);
-    if (key !== undefined) { const v = findTotal(o[key], depth + 1); if (v !== null) return v; }
+    if (key !== undefined) { const v = findTotal(o[key], depth + 1, allowGuess); if (v !== null) return v; }
   }
   for (const k of ["data", "result", "response", "pricing", "estimate"]) {
     const key = keyOf(o, k);
-    if (key !== undefined && o[key] && typeof o[key] === "object") { const v = findTotal(o[key], depth + 1); if (v !== null) return v; }
+    if (key !== undefined && o[key] && typeof o[key] === "object") { const v = findTotal(o[key], depth + 1, allowGuess); if (v !== null) return v; }
   }
-  // last resort: any numeric field whose name looks like a charge
+  if (!allowGuess) return null;
+  // last resort: any numeric field whose name looks like a charge (but never a single component)
   for (const [k, v] of Object.entries(o)) {
-    if (/total|charge|price|rate|cost|amount/i.test(k) && !/pincode|weight|tax|gst|cod/i.test(k)) {
+    if (/total|charge|price|rate|cost|amount/i.test(k) && !/pincode|weight|tax|gst|cod|fuel|fsc|freight|surcharge|insur|percent/i.test(k)) {
       const n = typeof v === "object" ? null : num(v);
       if (n !== null) return n;
     }
@@ -90,11 +95,105 @@ const findTotal = (o, depth = 0) => {
   return null;
 };
 
-const findNum = (o, re) => {
-  if (!o || typeof o !== "object") return null;
-  for (const [k, v] of Object.entries(o)) if (re.test(k) && typeof v !== "object") { const n = num(v); if (n !== null) return n; }
-  for (const v of Object.values(o)) if (v && typeof v === "object" && !Array.isArray(v)) { const n = findNum(v, re); if (n !== null) return n; }
-  return null;
+/* ------------------------------------------------------------------ *
+ *  Charge breakdown: freight, fuel surcharge (FSC), COD, GST.
+ *  Shypfy's reply format is not published, so every numeric field in an option
+ *  (any depth) and every {name, amount} row of a "charges" list is looked at by NAME.
+ *  The fields that were used are returned in `found` so they can be checked.
+ * ------------------------------------------------------------------ */
+const NAME_KEYS = /^(name|type|title|label|chargeName|charge_type|chargeType|description|head|key)$/i;
+const AMOUNT_KEYS = /^(amount|value|charge|charges|price|cost|total)$/i;
+
+const flattenCharges = (o, out = [], path = [], depth = 0) => {
+  if (!o || typeof o !== "object" || depth > 5) return out;
+  if (Array.isArray(o)) {
+    o.forEach((item, i) => {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const nameKey = Object.keys(item).find((k) => NAME_KEYS.test(k) && typeof item[k] === "string");
+        const amtKey = Object.keys(item).find((k) => AMOUNT_KEYS.test(k) && num(item[k]) !== null);
+        if (nameKey && amtKey) { out.push({ key: String(item[nameKey]), value: num(item[amtKey]), path: [...path, i].join("."), depth }); return; }
+      }
+      flattenCharges(item, out, [...path, i], depth + 1);
+    });
+    return out;
+  }
+  for (const [k, v] of Object.entries(o)) {
+    if (v && typeof v === "object") flattenCharges(v, out, [...path, k], depth + 1);
+    else if (typeof v !== "boolean") {
+      const n = num(v);
+      if (n !== null) out.push({ key: k, value: n, path: [...path, k].join("."), depth });
+    }
+  }
+  return out;
+};
+
+const norm = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, "");
+
+export const extractCharges = (o) => {
+  const entries = flattenCharges(o).sort((a, b) => a.depth - b.depth);
+  const found = [];
+  const use = (e, as) => { found.push({ field: e.path, as, value: e.value }); return e.value; };
+
+  const pick = (as, test) => { const e = entries.find((x) => test(norm(x.key), x)); return e ? use(e, as) : null; };
+
+  // percentages are kept apart: they are not money
+  const isPct = (k) => /percent|pct|perc|slab|ratepc/.test(k);
+  // Shypfy sends the base freight as "shippingCharges" next to an all-in "total"
+  const freight =
+    pick("freight", (k) => !isPct(k) && /freight|basecharge|baserate|basicfreight|forwardcharge/.test(k)) ??
+    pick("freight", (k) => /^shippingcharges?$|^baseshipping|^basicshipping/.test(k));
+  const fuel = pick("fuel", (k) => !isPct(k) && /fuel|fsc/.test(k));
+  const codRows = entries.filter((x) => { const k = norm(x.key); return !isPct(k) && /^cod|codcharge|codfee|paymentcharge/.test(k); });
+  const cod = codRows.length ? r2(codRows.reduce((sum, e) => sum + use(e, "cod"), 0)) : null;
+  const fuelPct = pick("fuel_percent", (k, e) => isPct(k) && /fuel|fsc/.test(k) && e.value >= 0 && e.value <= 100);
+  const gstPct = pick("gst_percent", (k, e) => isPct(k) && /gst|tax/.test(k) && e.value >= 0 && e.value <= 100);
+
+  // GST: one "gst/tax" amount, or CGST + SGST / IGST added up
+  const taxLike = (k) => !isPct(k) && /gst|tax/.test(k) && !/gstin|taxable|without|exclu|incl|with|after|before|number|hsn|sac|rate/.test(k);
+  let tax = pick("tax", (k) => taxLike(k) && /^(total)?(gst|tax|taxes|taxamount|gstamount|taxcharges|gstcharges)$/.test(k));
+  if (tax === null) {
+    const parts = entries.filter((x) => taxLike(norm(x.key)) && /^(i|c|s|u)gst/.test(norm(x.key)));
+    if (parts.length) tax = r2(parts.reduce((sum, e) => sum + use(e, "tax_part"), 0));
+  }
+
+  let total = findTotal(o, 0, false);
+
+  let fuelSource = fuel !== null ? "api" : null;
+  let fuelAmt = fuel;
+  if (fuelAmt === null && fuelPct !== null && freight !== null) { fuelAmt = r2((freight * fuelPct) / 100); fuelSource = "derived"; }
+
+  let taxSource = tax !== null ? "api" : null;
+  let taxAmt = tax;
+  if (taxAmt === null && gstPct !== null && freight !== null) {
+    taxAmt = r2(((freight + (fuelAmt || 0) + (cod || 0)) * gstPct) / 100);
+    taxSource = "derived";
+  }
+
+  // Shypfy does not list the fuel surcharge on its own, it is hidden inside "total":
+  //   total = freight + fuel surcharge + COD + GST   ->   fuel = total - freight - COD - GST
+  if (fuelAmt === null && total !== null && freight !== null && taxAmt !== null) {
+    const rem = r2(total - freight - (cod || 0) - taxAmt);
+    if (rem > 0.005 && rem <= freight * 0.5) { fuelAmt = rem; fuelSource = "derived"; }
+  }
+
+  // total: a real "total" field first; otherwise add the parts up
+  if (total === null && freight !== null) total = r2(freight + (fuelAmt || 0) + (cod || 0) + (taxAmt || 0));
+  if (total === null) total = findTotal(o, 0, true);
+
+  // does the courier total already contain GST? (null = cannot tell)
+  let totalIncludesTax = null;
+  if (total !== null && freight !== null && taxAmt !== null) {
+    const base = freight + (fuelAmt || 0) + (cod || 0);
+    if (Math.abs(total - (base + taxAmt)) <= 1) totalIncludesTax = true;
+    else if (Math.abs(total - base) <= 1) totalIncludesTax = false;
+  }
+
+  return {
+    freight: r2(freight), fuel: r2(fuelAmt), cod: r2(cod), tax: r2(taxAmt), total: r2(total),
+    fuel_percent: fuelPct, gst_percent: gstPct, fuel_source: fuelSource, tax_source: taxSource,
+    total_includes_tax: totalIncludesTax,
+    found,
+  };
 };
 
 /** Pure: normalise Shypfy's reply into options + cheapest forward / reverse. */
@@ -102,22 +201,16 @@ export const normaliseRates = (data) => {
   let list = findList(data);
   if (!list.length && data && typeof data === "object") list = [data]; // single-estimate reply
   const options = list.map((o) => {
-    const total = r2(findTotal(o));
+    const forward = extractCharges(o);
     const tat = o?.tat || o?.deliveryTime || {};
     return {
       courier: clean(pick(o, "courierGroup", "courierName", "courier", "carrier", "serviceType", "name")) || "Shypfy",
       tat_min: tat.min ?? o?.minDays ?? o?.estimatedDeliveryDays ?? null,
       tat_max: tat.max ?? o?.maxDays ?? o?.estimatedDeliveryDays ?? null,
-      forward: {
-        freight: r2(findNum(o, /freight/i)),
-        fuel: r2(findNum(o, /fuel/i)),
-        cod: r2(findNum(o, /^cod/i)),
-        tax: r2(findNum(o, /tax|gst/i)),
-        total,
-      },
+      forward,
       // the pricing API has no separate reverse / RTO price: reuse the same estimate
-      reverse: { freight: null, fuel: null, tax: null, total },
-      rto_total: total,
+      reverse: { freight: forward.freight, fuel: forward.fuel, tax: forward.tax, total: forward.total },
+      rto_total: forward.total,
     };
   });
   const usable = options.filter((o) => o.forward.total !== null && o.forward.total >= 0);
@@ -128,6 +221,7 @@ export const normaliseRates = (data) => {
     cheapest_forward: cheapest,
     cheapest_reverse: cheapest,
     raw_count: list.length,
+    raw_first: list[0] ?? null, // the untouched first option - lets the admin see Shypfy's real field names
   };
 };
 
@@ -246,6 +340,22 @@ export const quoteCart = async ({ userId, addressId, isCod = false }) => {
   const fb = fbRaw === "" ? NaN : Number(fbRaw);
   const hasFallback = Number.isFinite(fb) && fb >= 0;
 
+  // Delivery charge breakdown across all packages (null = Shypfy did not send that part)
+  const sumPart = (key) => {
+    const vals = packages.map((p) => p.charge?.[key]);
+    return vals.length && vals.every((v) => v !== null && v !== undefined) ? r2(vals.reduce((a, b) => a + Number(b), 0)) : null;
+  };
+  const inc = packages.map((p) => p.charge?.total_includes_tax);
+  const shippingBreakdown = {
+    freight: sumPart("freight"),
+    fuel: sumPart("fuel"),
+    cod: sumPart("cod"),
+    tax: sumPart("tax"),
+    total,
+    round_off: all ? r2(Math.round(total) - total) : 0,
+    total_includes_tax: inc.length && inc.every((v) => v === true) ? true : inc.length && inc.every((v) => v === false) ? false : null,
+  };
+
   const allItems = packages.flatMap((p) => p.items);
   const subtotal = r2(allItems.reduce((a, i) => a + i.line_total, 0));
   const gstTotal = r2(allItems.reduce((a, i) => a + i.gst_included, 0));
@@ -256,10 +366,11 @@ export const quoteCart = async ({ userId, addressId, isCod = false }) => {
     gst_total: gstTotal,
     taxable_total: r2(subtotal - gstTotal),
     total_shipping: total,
+    shipping_breakdown: shippingBreakdown,
     all_serviceable: all,
     // What the customer pays for delivery (added to the order total).
     // null = could not be calculated, the order must not be placed.
-    payable_shipping: all ? total : hasFallback ? r2(fb) : null,
+    payable_shipping: all ? Math.round(total) : hasFallback ? r2(fb) : null,
     used_fallback: !all && hasFallback,
     included_in_price: false,
   };

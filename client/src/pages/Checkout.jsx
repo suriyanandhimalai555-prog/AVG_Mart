@@ -686,6 +686,28 @@ const Checkout = () => {
                     <span className="text-[11px] text-gray-400">Select an address</span>
                   )}
                 </div>
+                {/* {shippingReady && shippingCharge > 0 && !shipQuote?.used_fallback && shipQuote?.shipping_breakdown && (() => {
+                  const sb = shipQuote.shipping_breakdown
+                  const rows = [
+                    ['Courier freight', sb.freight],
+                    ['Fuel surcharge (FSC)', sb.fuel],
+                    paymentMethod === 'cod' && Number(sb.cod) > 0 ? ['COD handling', sb.cod] : null,
+                    sb.total_includes_tax !== false ? ['GST on delivery', sb.tax] : null,
+                    Number(sb.round_off) ? ['Round off', sb.round_off] : null
+                  ].filter((r) => r && r[1] !== null && r[1] !== undefined)
+                  if (rows.length < 2) return null
+                  return (
+                    <div className="space-y-1.5 rounded-xl bg-cream px-3 py-2.5 text-[11px] text-gray-500">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Delivery charge includes</p>
+                      {rows.map(([label, value]) => (
+                        <div key={label} className="flex items-center justify-between gap-3">
+                          <span>{label}</span>
+                          <span className="font-semibold text-gray-700">{label === 'Round off' ? `${Number(value) > 0 ? '+' : '-'}₹${money(Math.abs(value))}` : `₹${money(value)}`}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })()} */}
                 <div className="flex items-center justify-between gap-3 text-gray-500">
                   <span className="flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5 shrink-0 text-gray-400" /> Estimated Arrival

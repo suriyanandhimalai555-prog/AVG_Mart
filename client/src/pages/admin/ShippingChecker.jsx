@@ -127,9 +127,9 @@ const ShippingChecker = () => {
             <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="bg-cream text-left text-[11px] font-bold uppercase tracking-wider text-primary/60">
-                  <th className="px-4 py-3">Courier</th><th className="px-3 py-3">Days</th><th className="px-3 py-3 text-right">Freight</th><th className="px-3 py-3 text-right">Fuel</th>
+                  <th className="px-4 py-3">Courier</th><th className="px-3 py-3">Days</th><th className="px-3 py-3 text-right">Freight</th><th className="px-3 py-3 text-right">Fuel (FSC)</th>
                   {cod && <th className="px-3 py-3 text-right">COD</th>}
-                  <th className="px-3 py-3 text-right">Tax</th><th className="px-3 py-3 text-right">Delivery total</th><th className="px-3 py-3 text-right">Return pickup</th><th className="px-4 py-3 text-right">RTO</th>
+                  <th className="px-3 py-3 text-right">GST</th><th className="px-3 py-3 text-right">Delivery total</th><th className="px-3 py-3 text-right">Return pickup</th><th className="px-4 py-3 text-right">RTO</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-primary-soft">
@@ -138,9 +138,9 @@ const ShippingChecker = () => {
                     <td className="px-4 py-3 font-bold text-primary">{o.courier}{i === 0 && <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-[10px] font-black uppercase text-primary">Cheapest</span>}</td>
                     <td className="px-3 py-3 text-primary/70">{o.tat_min != null ? `${o.tat_min}-${o.tat_max}` : '-'}</td>
                     <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.freight)}</td>
-                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.fuel)}</td>
+                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.fuel)}{o.forward.fuel_source === 'derived' && <span title="Worked out from the fuel % Shypfy returned" className="ml-0.5 text-accent">*</span>}</td>
                     {cod && <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.cod)}</td>}
-                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.tax)}</td>
+                    <td className="px-3 py-3 text-right text-primary/70">{inr(o.forward.tax)}{o.forward.tax_source === 'derived' && <span title="Worked out from the GST % Shypfy returned" className="ml-0.5 text-accent">*</span>}</td>
                     <td className="px-3 py-3 text-right font-extrabold text-primary">{inr(o.forward.total)}</td>
                     <td className="px-3 py-3 text-right text-primary/70">{inr(o.reverse.total)}</td>
                     <td className="px-4 py-3 text-right text-primary/70">{inr(o.rto_total)}</td>
@@ -149,6 +149,48 @@ const ShippingChecker = () => {
               </tbody>
             </table>
           </div>
+
+          {best && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  ['Freight', best.forward.freight],
+                  ['Fuel surcharge (FSC)', best.forward.fuel],
+                  ['GST', best.forward.tax],
+                  ['Delivery total', best.forward.total, true],
+                ].map(([label, value, strong]) => (
+                  <div key={label} className={`min-w-0 rounded-2xl p-3.5 ${strong ? 'bg-accent/20 ring-1 ring-accent/40' : 'bg-cream'}`}>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-primary/55">{label}</p>
+                    <p className={`mt-1 break-words font-extrabold ${strong ? 'text-lg text-primary' : 'text-base text-primary/80'}`}>{inr(value)}</p>
+                  </div>
+                ))}
+              </div>
+              {best.forward.total != null && (
+                <p className="flex items-start gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3.5 py-2.5 text-xs text-primary"><Zap className="mt-0.5 h-4 w-4 shrink-0" /> Customers are charged the rounded total: <b>₹{Math.round(best.forward.total)}</b> (Shypfy total {inr(best.forward.total)} rounded to the nearest rupee).</p>
+              )}
+              {best.forward.total_includes_tax === false && (
+                <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> Shypfy's total does <b>not</b> include GST. The delivery charge shown to customers is before GST.</p>
+              )}
+              {best.forward.total_includes_tax === true && (
+                <p className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> Shypfy's total already includes the GST shown above.</p>
+              )}
+              {(best.forward.fuel === null || best.forward.tax === null) && (
+                <p className="flex items-start gap-2 rounded-xl border border-primary-light bg-primary-soft px-3.5 py-2.5 text-xs text-primary/70"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> Shypfy did not send {best.forward.fuel === null && best.forward.tax === null ? 'fuel surcharge or GST' : best.forward.fuel === null ? 'a fuel surcharge' : 'GST'} in this reply. Open the raw response below to see which fields it does send.</p>
+              )}
+            </div>
+          )}
+
+          <details className="rounded-2xl border border-primary-light bg-cream px-4 py-3 text-xs text-primary/70">
+            <summary className="cursor-pointer font-bold text-primary">Raw Shypfy response (field names)</summary>
+            {best?.forward?.found?.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {best.forward.found.map((f, i) => (
+                  <span key={i} className="rounded-lg bg-white px-2 py-1 font-mono text-[11px] ring-1 ring-primary-light"><b className="text-primary">{f.as}</b> ← {f.field} = {String(f.value)}</span>
+                ))}
+              </div>
+            )}
+            <pre className="mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-primary-light bg-white p-3 text-primary/80">{JSON.stringify(res.raw_first ?? null, null, 2)}</pre>
+          </details>
 
           <p className="text-xs leading-relaxed text-primary/60">Package: {res.input?.spec?.weight} g, {res.input?.spec?.length}×{res.input?.spec?.width}×{res.input?.spec?.height} cm · {res.input?.payment_type} · invoice ₹{res.input?.invoice_amount}. "Return pickup" is the cost to bring the parcel back from the customer. Estimates come from the Shypfy rate card.</p>
         </section>
