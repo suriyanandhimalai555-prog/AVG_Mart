@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { User, Building2, Store, MapPin, Landmark, CheckCircle2, Loader2, Gift, Copy, Check, Trash2, TriangleAlert, Pencil, Lock } from 'lucide-react'
+import { User, Building2, Store, MapPin, Landmark, CheckCircle2, Loader2, Gift, Copy, Check, Trash2, TriangleAlert, Pencil, Lock, Clock, XCircle, X } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 
@@ -65,6 +65,15 @@ const RE = {
   ifsc: /^[A-Z]{4}0[A-Z0-9]{6}$/
 }
 
+const LABELS = {
+  owner_name: 'Owner name', phone: 'Phone', store_name: 'Store name', store_description: 'Store description',
+  pickup_address: 'Pickup address', city: 'City', state: 'State', pincode: 'Pincode',
+  gst_number: 'GSTIN', pan_number: 'PAN', account_holder: 'Account holder', bank_name: 'Bank',
+  ifsc_code: 'IFSC', account_number: 'Account number'
+}
+const fmtDate = (d) => new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const show = (v) => (v === null || v === undefined || v === '' ? '-' : String(v))
+
 const SellerProfile = () => {
   const [seller, setSeller] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -73,6 +82,9 @@ const SellerProfile = () => {
   const [editOpen, setEditOpen] = useState(false)
   const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [request, setRequest] = useState(null)       // latest change request (pending / rejected / approved)
+  const [dismissedId, setDismissedId] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -80,12 +92,28 @@ const SellerProfile = () => {
 
   useEffect(() => { fetchProfile() }, [])
 
+  // an admin may have approved a new store name since the last visit - keep the sidebar in step
+  const syncStoreName = (name) => {
+    try {
+      if (!name || localStorage.getItem('userName') === name) return
+      localStorage.setItem('userName', name)
+      const u = JSON.parse(localStorage.getItem('user') || 'null')
+      if (u) localStorage.setItem('user', JSON.stringify({ ...u, name }))
+      window.dispatchEvent(new CustomEvent('avg:seller-updated', { detail: { storeName: name } }))
+    } catch { /* ignore */ }
+  }
+
   const fetchProfile = async () => {
     try {
-      const response = await fetch(API, { headers: authHeaders({ 'Content-Type': 'application/json' }) })
+      const [response, reqRes] = await Promise.all([
+        fetch(API, { headers: authHeaders({ 'Content-Type': 'application/json' }) }),
+        fetch(`${API}/request`, { headers: authHeaders({ 'Content-Type': 'application/json' }) }).catch(() => null)
+      ])
       const data = await response.json()
       if (!response.ok) throw new Error(data.message || 'Failed to fetch profile')
       setSeller(data.seller)
+      syncStoreName(data.seller.store_name)
+      if (reqRes && reqRes.ok) setRequest((await reqRes.json()).request || null)
     } catch (error) {
       toast.error(error.message)
     } finally {
@@ -103,7 +131,28 @@ const SellerProfile = () => {
   }
 
   /* ---------------- edit ---------------- */
-  const openEdit = () => { setForm(toForm(seller)); setEditOpen(true) }
+  const pending = request?.status === 'pending' ? request : null
+  const openEdit = () => {
+    // start from the live profile, plus whatever is already waiting for approval
+    const { account_number: _skip, ...waiting } = pending?.changes || {}
+    setForm(toForm({ ...seller, ...waiting }))
+    setEditOpen(true)
+  }
+
+  const cancelRequest = async () => {
+    setCancelling(true)
+    try {
+      const res = await fetch(`${API}/request`, { method: 'DELETE', headers: authHeaders({ 'Content-Type': 'application/json' }) })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.message || 'Could not cancel the request.')
+      setRequest(null)
+      toast.success('Request cancelled.')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setCancelling(false)
+    }
+  }
   const set = (k, fmt) => (e) => {
     const v = fmt ? fmt(e.target.value) : e.target.value
     setForm((f) => ({ ...f, [k]: v }))
@@ -161,20 +210,15 @@ const SellerProfile = () => {
     }
 
     setSaving(true)
-    const t = toast.loading('Saving your profile...')
+    const t = toast.loading('Sending for approval...')
     try {
       const res = await fetch(API, { method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.message || 'Could not save your profile.')
-      setSeller(data.seller)
-      // keep the sidebar / header in sync with the new store name
-      try {
-        localStorage.setItem('userName', data.seller.store_name)
-        const u = JSON.parse(localStorage.getItem('user') || 'null')
-        if (u) localStorage.setItem('user', JSON.stringify({ ...u, name: data.seller.store_name }))
-      } catch { /* ignore */ }
-      window.dispatchEvent(new CustomEvent('avg:seller-updated', { detail: { storeName: data.seller.store_name } }))
-      toast.success(data.message || 'Profile updated.', { id: t })
+      // nothing changes on the live profile until an admin approves it
+      setRequest(data.request)
+      setDismissedId(null)
+      toast.success(data.message || 'Sent to admin for approval.', { id: t, duration: 5000 })
       setEditOpen(false)
     } catch (err) {
       toast.error(err.message, { id: t })
@@ -240,6 +284,48 @@ const SellerProfile = () => {
         </div>
       </section>
 
+      {pending && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:rounded-3xl sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700"><Clock className="h-4 w-4" /></span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-extrabold text-amber-900">Waiting for admin approval</h2>
+                <p className="mt-0.5 text-xs text-amber-800/80">Sent {fmtDate(pending.created_at)}. Your profile stays as it is until this is approved.</p>
+              </div>
+            </div>
+            <button type="button" disabled={cancelling} onClick={cancelRequest} className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50 cursor-pointer">
+              {cancelling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />} Cancel request
+            </button>
+          </div>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {Object.keys(pending.changes).map((k) => (
+              <li key={k} className="min-w-0 rounded-xl bg-white/80 px-3 py-2 text-xs">
+                <p className="font-bold uppercase tracking-wider text-primary/50">{LABELS[k] || k}</p>
+                <p className="mt-0.5 break-words text-primary/60 line-through decoration-primary/30">{show(pending.previous?.[k])}</p>
+                <p className="break-words font-bold text-primary">{show(pending.changes[k])}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {request?.status === 'rejected' && dismissedId !== request.id && (
+        <section className="rounded-2xl border border-red-200 bg-red-50 p-4 sm:rounded-3xl sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600"><XCircle className="h-4 w-4" /></span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-extrabold text-red-800">Your last change request was not approved</h2>
+                {request.admin_note && <p className="mt-1 break-words text-sm text-red-900/80"><b>Reason:</b> {request.admin_note}</p>}
+                <p className="mt-1 text-xs text-red-800/70">Reviewed {fmtDate(request.reviewed_at)}. You can edit your profile and send it again.</p>
+              </div>
+            </div>
+            <button type="button" onClick={() => setDismissedId(request.id)} aria-label="Dismiss" className="shrink-0 rounded-lg p-1.5 text-red-600 hover:bg-red-100 cursor-pointer"><X className="h-4 w-4" /></button>
+          </div>
+        </section>
+      )}
+
       <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
         <Card icon={User} title="Account & owner" onEdit={openEdit}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -296,12 +382,12 @@ const SellerProfile = () => {
         size="lg"
         icon={<Pencil className="h-4 w-4" />}
         title="Edit profile"
-        subtitle="Your email and referral code cannot be changed."
+        subtitle="Changes are sent to AVG MART admin and go live once approved. Email and referral code cannot be changed."
         footer={
           <>
             <button type="button" disabled={saving} onClick={() => setEditOpen(false)} className="rounded-xl bg-primary-soft px-4 py-2.5 text-xs font-semibold text-primary/80 hover:bg-primary-light disabled:opacity-40 cursor-pointer">Cancel</button>
             <button type="button" disabled={saving} onClick={save} className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-xs font-extrabold text-primary hover:bg-accent/90 disabled:opacity-50 cursor-pointer">
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{saving ? 'Saving...' : 'Save changes'}
+              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{saving ? 'Sending...' : 'Send for approval'}
             </button>
           </>
         }
@@ -348,7 +434,7 @@ const SellerProfile = () => {
                 <Field label="Account holder *" error={E.account_holder}><input className={inputCls} value={form.account_holder} onChange={set('account_holder')} /></Field>
                 <Field label="Bank name *" error={E.bank_name}><input className={inputCls} value={form.bank_name} onChange={set('bank_name')} /></Field>
                 <Field label="IFSC *" error={E.ifsc_code}><input className={`${inputCls} font-mono uppercase tracking-wider`} value={form.ifsc_code} onChange={set('ifsc_code', upper(11))} placeholder="SBIN0001234" /></Field>
-                <Field label="Account number" error={E.account_number} hint={`Current: •••• ${seller.account_last4 || '****'} - leave empty to keep it`}>
+                <Field label="Account number" error={E.account_number} hint={pending?.changes?.account_number ? 'A new account number is already pending - enter it again to keep it' : `Current: •••• ${seller.account_last4 || '****'} - leave empty to keep it`}>
                   <input className={`${inputCls} font-mono tracking-wider`} inputMode="numeric" value={form.account_number} onChange={set('account_number', digits(18))} placeholder="Enter only to change" autoComplete="off" />
                 </Field>
               </div>

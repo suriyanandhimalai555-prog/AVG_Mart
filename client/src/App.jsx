@@ -30,6 +30,7 @@ import AppSettings from './pages/admin/AppSetting'
 import AppBanner from './pages/admin/AppBanner'
 import SellerPayout from './pages/admin/SellerPayout'
 import AdminReturns from './pages/admin/AdminReturns'
+import ProfileRequests from './pages/admin/ProfileRequests'
 
 // Route Protection Guards
 import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoutes'
@@ -181,6 +182,7 @@ const App = () => {
                     <Route path="seller-payout" element={<SellerPayout />} />
                     <Route path="returns" element={<AdminReturns />} />
                     <Route path="shipping-checker" element={<ShippingChecker />} />
+                    <Route path="/profile-requests" element={<ProfileRequests />} />
                   </Routes>
                 </main>
               </div>

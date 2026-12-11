@@ -1,8 +1,8 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, PlusCircle, ShoppingBag, LogOut, ShieldAlert, Menu, X, ShieldCheck,
-  CassetteTape, Boxes, Users, Megaphone, CreditCard, Undo2, Truck, Image as ImageIcon, Tags
+  CassetteTape, Boxes, Users, Megaphone, CreditCard, Undo2, Truck, Image as ImageIcon, Tags, UserCog
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Logo from '../../assets/logo.png'
@@ -36,6 +36,7 @@ const SECTIONS = [
       // { name: 'Branch Admins', path: '/admin/create-branch-admin', icon: icon(ShieldCheck) },
       { name: 'Sellers', path: '/admin/sellers-list', icon: icon(Users) },
       { name: 'Seller Payout', path: '/admin/seller-payout', icon: icon(CreditCard) },
+      { name: 'Profile Requests', path: '/admin/profile-requests', icon: icon(UserCog) },
       // { name: 'Marketing', path: '/admin/marketers-list', icon: icon(Megaphone) }
     ]
   },
@@ -51,6 +52,25 @@ const SECTIONS = [
 const Sidebar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const navigate = useNavigate()
+  const [pendingRequests, setPendingRequests] = useState(0)
+
+  // little badge on "Profile Requests" showing how many are waiting
+  useEffect(() => {
+    let alive = true
+    const load = async () => {
+      try {
+        const res = await fetch(`${import.meta.env.VITE_APP_BASE_URL}/api/seller/profile-requests/pending-count`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
+        })
+        const data = await res.json()
+        if (alive && res.ok) setPendingRequests(data.count || 0)
+      } catch { /* badge is optional */ }
+    }
+    load()
+    const timer = setInterval(load, 60000)
+    window.addEventListener('avg:profile-requests-changed', load)
+    return () => { alive = false; clearInterval(timer); window.removeEventListener('avg:profile-requests-changed', load) }
+  }, [])
 
   const handleLogout = () => {
     const id = toast.loading('Signing out...')
@@ -118,6 +138,9 @@ const Sidebar = () => {
                       {isActive && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-accent" />}
                       <span className={isActive ? 'text-accent' : 'text-primary/45 group-hover:text-primary/70'}>{item.icon}</span>
                       <span>{item.name}</span>
+                      {item.path === '/admin/profile-requests' && pendingRequests > 0 && (
+                        <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-[10px] font-extrabold text-primary">{pendingRequests > 99 ? '99+' : pendingRequests}</span>
+                      )}
                     </>
                   )}
                 </NavLink>
