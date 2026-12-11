@@ -215,7 +215,21 @@ export const quoteCart = async ({ userId, addressId, isCod = false }) => {
         to_pincode: rate.drop, to_city: address.city,
         weight_grams: weight,
         dimensions_cm: packageDimensionsCm(g.items),
-        items: g.items.map((i) => ({ name: i.name, quantity: i.quantity })),
+        items: g.items.map((i) => {
+          const qty = Number(i.quantity || 1);
+          const line = r2(Number(i.price || 0) * qty);
+          const rate = Number(i.gst_percent || 0);
+          return {
+            name: i.name,
+            quantity: qty,
+            price: Number(i.price || 0),
+            line_total: line,
+            image: i.image || null,
+            size: i.selected_size || i.size || null,
+            gst_percent: rate,
+            gst_included: rate > 0 ? r2(line - line / (1 + rate / 100)) : 0,
+          };
+        }),
         serviceable: rate.serviceable,
         courier: rate.cheapest_forward?.courier || null,
         charge: rate.cheapest_forward?.forward || null,
@@ -232,8 +246,15 @@ export const quoteCart = async ({ userId, addressId, isCod = false }) => {
   const fb = fbRaw === "" ? NaN : Number(fbRaw);
   const hasFallback = Number.isFinite(fb) && fb >= 0;
 
+  const allItems = packages.flatMap((p) => p.items);
+  const subtotal = r2(allItems.reduce((a, i) => a + i.line_total, 0));
+  const gstTotal = r2(allItems.reduce((a, i) => a + i.gst_included, 0));
+
   return {
     packages,
+    subtotal,
+    gst_total: gstTotal,
+    taxable_total: r2(subtotal - gstTotal),
     total_shipping: total,
     all_serviceable: all,
     // What the customer pays for delivery (added to the order total).

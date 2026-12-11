@@ -18,6 +18,7 @@ import Footer from '../components/Footer'
 import PageHero from '../components/PageHero'
 import { toast } from 'react-hot-toast'
 import EcommerceLoader from '../components/EcommerceLoader'
+import DeliveryBreakdown, { OrderItems } from '../components/DeliveryBreakdown'
 
 const INDIA_LOCATION_DATA = {
   "Andhra Pradesh": ["Anantapur", "Chittoor", "East Godavari", "Guntur", "Krishna", "Kurnool", "Prakasam", "Srikakulam", "Sri Potti Sriramulu Nellore", "Visakhapatnam", "Vizianagaram", "West Godavari", "YSR Kadapa"],
@@ -420,7 +421,7 @@ const Checkout = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-left">
 
-            <div className="lg:col-span-7 space-y-5">
+            <div className="min-w-0 space-y-5 lg:col-span-7">
 
               {/* Profile Card */}
               <div className="bg-white rounded-3xl ring-1 ring-black/5 shadow-primary/5 p-5 shadow-sm space-y-3">
@@ -599,7 +600,7 @@ const Checkout = () => {
                               </span>
                               <span className="text-[11px] font-bold text-gray-500">{addr.phone}</span>
                             </div>
-                            <p className="text-xs font-medium text-gray-700 leading-relaxed">
+                            <p className="break-words text-xs font-medium leading-relaxed text-gray-700">
                               {addr.street_name || addr.streetName}, {addr.landmark && `${addr.landmark}, `}
                               {addr.city}, {addr.district}, {addr.state} - <span className="font-bold text-gray-900">{addr.pincode}</span>
                             </p>
@@ -653,17 +654,25 @@ const Checkout = () => {
             </div>
 
             {/* RIGHT COLUMN: ORDER SUMMARY */}
-            <div className="lg:col-span-5 bg-white rounded-3xl p-6 shadow-xl border-t-[6px] border-accent space-y-5 lg:sticky lg:top-24">
-              <h3 className="text-sm font-black uppercase tracking-tight text-gray-900 border-b border-gray-100 pb-3">
+            <aside className="min-w-0 space-y-5 rounded-3xl border-t-[6px] border-accent bg-white p-4 shadow-xl sm:p-6 lg:col-span-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+              <h3 className="border-b border-gray-100 pb-3 text-sm font-black uppercase tracking-tight text-gray-900">
                 Order Summary
               </h3>
 
-              <div className="space-y-2.5 text-xs font-medium text-gray-600 border-b border-gray-100 pb-4">
-                <div className="flex justify-between items-center">
+              <OrderItems quote={shipQuote} />
+
+              <div className="space-y-2.5 border-y border-gray-100 py-4 text-xs font-medium text-gray-600">
+                <div className="flex items-center justify-between gap-3">
                   <span>Subtotal</span>
                   <span className="font-bold text-gray-900">₹{orderAmount.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="flex justify-between items-center">
+                {Number(shipQuote?.gst_total) > 0 && (
+                  <div className="flex items-center justify-between gap-3 text-[11px] text-gray-500">
+                    <span>GST included in price</span>
+                    <span className="font-semibold text-gray-700">₹{money(shipQuote.gst_total)}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3">
                   <span>Delivery charge</span>
                   {shipLoading ? (
                     <span className="text-[11px] text-gray-400">Calculating...</span>
@@ -671,69 +680,37 @@ const Checkout = () => {
                     shippingCharge > 0 ? (
                       <span className="font-bold text-gray-900">₹{money(shippingCharge)}</span>
                     ) : (
-                      <span className="text-emerald-600 uppercase text-[10px] font-extrabold bg-emerald-50 px-2 py-0.5 rounded">FREE</span>
+                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-600">FREE</span>
                     )
                   ) : (
                     <span className="text-[11px] text-gray-400">Select an address</span>
                   )}
                 </div>
-
-                {/* Courier charge: seller (pickup) PIN -> your (drop) PIN */}
-                <div className="rounded-xl border border-gray-100 bg-gray-50 p-3 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500">Delivery charge breakdown</span>
-                    {shippingReady && (
-                      <span className="font-black text-gray-900">₹{money(shippingCharge)}</span>
-                    )}
-                  </div>
-                  {shipLoading && <p className="text-[11px] text-gray-400">Calculating shipping charges...</p>}
-                  {!shipLoading && shipError && <p className="text-[11px] text-amber-700">{shipError}</p>}
-                  {!shipLoading && !shipQuote && !shipError && <p className="text-[11px] text-gray-400">Select a delivery address to see shipping charges.</p>}
-                  {!shipLoading && shipQuote?.packages?.map((p) => (
-                    <div key={p.seller_key} className="text-[11px] leading-snug border-t border-gray-100 pt-2 first:border-t-0 first:pt-0">
-                      <div className="flex justify-between gap-2">
-                        <span className="font-bold text-gray-800 truncate">{p.seller_name}</span>
-                        {p.serviceable && p.charge
-                          ? <span className="font-bold text-gray-900 shrink-0">₹{Number(p.charge.total).toLocaleString('en-IN')}</span>
-                          : <span className="font-bold text-rose-600 shrink-0">Not serviceable</span>}
-                      </div>
-                      <div className="text-gray-500">
-                        Pickup {p.from_pincode}{p.from_city ? ` (${p.from_city})` : ''} → Drop {p.to_pincode}{p.to_city ? ` (${p.to_city})` : ''}
-                      </div>
-                      <div className="text-gray-400">
-                        {(p.items || []).map((i) => `${i.name} x${i.quantity}`).join(', ')}
-                        {p.eta_days && p.eta_days[0] != null ? ` · ${p.eta_days[0]}-${p.eta_days[1]} days` : ''}
-                      </div>
-                      {!p.serviceable && p.error && <div className="text-rose-600">{p.error}</div>}
-                    </div>
-                  ))}
-                  {shipQuote && !shipLoading && (
-                    <p className="text-[10px] text-gray-400">
-                      {shippingReady
-                        ? 'This delivery charge is added to your order total.'
-                        : 'Delivery charge could not be calculated for this address. Please choose another address.'}
-                    </p>
-                  )}
-                </div>
-                <div className="flex justify-between items-center text-gray-500">
+                <div className="flex items-center justify-between gap-3 text-gray-500">
                   <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-gray-400" /> Estimated Arrival
+                    <Calendar className="h-3.5 w-3.5 shrink-0 text-gray-400" /> Estimated Arrival
                   </span>
                   <span className="font-bold text-gray-900">{calculateDefaultEstimatedArrival()}</span>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center">
-                <div>
-                  <span className="text-xs font-black uppercase text-gray-900 block">Grand Total</span>
-                  <span className="text-[10px] text-gray-400">Subtotal + delivery, all taxes included</span>
+              {/* Courier charge: seller (pickup) PIN -> your (drop) PIN, weight, size, courier, ETA */}
+              {/* <DeliveryBreakdown
+                quote={shipQuote}
+                loading={shipLoading}
+                error={shipError}
+                ready={shippingReady}
+                charge={shippingCharge}
+              /> */}
+
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="block text-xs font-black uppercase text-gray-900">Grand Total</span>
+                  <span className="block text-[10px] text-gray-400">Subtotal + delivery, all taxes included</span>
                 </div>
                 <span
-                  className="inline-flex items-center justify-center font-semibold text-primary font-black px-1.5 py-0.5 text-2xl rounded-xl"
-                  style={{
-                    backgroundColor: 'var(--color-accent)',
-                    // boxShadow: '3px 3px 0 0 var(--color-primary)',
-                  }}
+                  className="inline-flex shrink-0 items-center justify-center rounded-xl px-2 py-0.5 text-xl font-black text-primary sm:text-2xl"
+                  style={{ backgroundColor: 'var(--color-accent)' }}
                 >
                   ₹{money(grandTotal)}
                 </span>
@@ -742,30 +719,29 @@ const Checkout = () => {
               <button
                 onClick={handlePlaceOrder}
                 disabled={isSubmitting || shipLoading || !shippingReady}
-                className="w-full inline-flex items-center justify-center gap-2 bg-accent hover:brightness-95 disabled:opacity-60 text-primary px-6 py-3.5 font-extrabold uppercase tracking-wider text-xs rounded-xl shadow-md transition-all cursor-pointer active:scale-98"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-xs font-extrabold uppercase tracking-wider text-primary shadow-md transition-all hover:brightness-95 active:scale-98 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {paymentMethod === 'cod' ? (
                   <>
-                    <Banknote className="w-4 h-4" /> {isSubmitting ? 'Placing Order...' : 'Place COD Order'}
+                    <Banknote className="h-4 w-4" /> {isSubmitting ? 'Placing Order...' : 'Place COD Order'}
                   </>
                 ) : (
                   <>
-                    <CreditCard className="w-4 h-4" /> {isSubmitting ? 'Processing...' : 'Pay & Place Order'}
+                    <CreditCard className="h-4 w-4" /> {isSubmitting ? 'Processing...' : 'Pay & Place Order'}
                   </>
                 )}
               </button>
 
-              <div className="pt-2 border-t border-gray-100 space-y-1.5 text-center">
-                <div className="flex items-center justify-center gap-1.5 text-[10px] text-gray-500 font-bold uppercase tracking-wider">
-                  <Lock className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="space-y-1.5 border-t border-gray-100 pt-2 text-center">
+                <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                  <Lock className="h-3.5 w-3.5 text-emerald-600" />
                   <span>{paymentMethod === 'cod' ? 'Cash on Delivery Guaranteed' : 'Secured by Razorpay Gateway'}</span>
                 </div>
-                <p className="text-[9px] text-gray-400 leading-tight">
+                <p className="text-[9px] leading-tight text-gray-400">
                   By placing this order, you agree to our Terms of Service & Privacy Policy.
                 </p>
               </div>
-
-            </div>
+            </aside>
 
           </div>
         </div>
