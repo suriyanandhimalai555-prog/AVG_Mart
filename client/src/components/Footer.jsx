@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { FaArrowUp, FaGooglePlay } from "react-icons/fa";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Store } from "lucide-react";
 import Logo from "../assets/logo.png";
 
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.avg.avgmart&pcampaignid=web_share";
@@ -23,6 +23,14 @@ const LINKS = [
       ["Cart", "/cart"],
       ["Profile", "/profile"],
       ["Shipping Policy", "/shipping-policy"],
+    ],
+  },
+  {
+    title: "Sell with us",
+    items: [
+      ["Sell on AVG MART", "/sell"],
+      ["Register as seller", "/seller/signup"],
+      ["Seller login", "/seller/login"],
     ],
   },
 ];
@@ -55,9 +63,9 @@ const Footer = () => {
             </Link>
           </div>
 
-          <div className="flex flex-col gap-6 py-8 md:grid md:grid-cols-2 md:gap-10 md:py-14 lg:grid-cols-[1.2fr_1fr_1fr]">
+          <div className="flex flex-col gap-6 py-8 md:grid md:grid-cols-2 md:gap-10 md:py-14 lg:grid-cols-[1fr_1.7fr_1fr]">
             {/* Brand */}
-            <div className="order-3 flex flex-col items-center text-center md:order-none md:items-start md:text-left">
+            <div className="order-4 flex flex-col items-center text-center md:order-none md:items-start md:text-left">
               <Link to="/" className="flex items-center gap-3">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white p-2 md:h-14 md:w-14 md:p-2.5">
                   <img src={Logo} alt="" className="h-full w-full object-contain" />
@@ -70,7 +78,7 @@ const Footer = () => {
             </div>
 
             {/* Links: tap to open on mobile */}
-            <div className="order-2 md:order-none md:grid md:grid-cols-2 md:gap-6">
+            <div className="order-3 md:order-none md:col-span-2 md:grid md:grid-cols-3 md:gap-6 lg:col-span-1">
               {LINKS.map((group) => {
                 const open = openGroup === group.title;
                 return (
@@ -97,22 +105,41 @@ const Footer = () => {
               })}
             </div>
 
-            {/* App download */}
-            <div className="order-1 rounded-3xl border border-white/10 bg-white/[0.05] p-5 text-center md:order-none md:col-span-2 md:p-6 md:text-left lg:col-span-1">
-              <h3 className="text-lg font-extrabold md:text-xl">Download our <span className="text-accent">app</span></h3>
-              <p className="mt-1 text-xs leading-relaxed text-white/60 md:mt-2 md:text-sm">Shop groceries and essentials right from your phone.</p>
-              <a
-                href={PLAY_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-accent px-6 py-3 text-primary transition hover:brightness-95 md:mt-5 md:inline-flex md:w-auto"
-              >
-                <FaGooglePlay className="text-2xl" />
-                <span className="text-left leading-tight">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider">Get it on</span>
-                  <span className="block text-base font-extrabold">Google Play</span>
-                </span>
-              </a>
+            {/* Seller CTA + App download */}
+            <div className="order-1 space-y-4 md:order-none md:col-span-2 lg:col-span-1">
+              {/* <div className="rounded-3xl border border-accent/30 bg-accent/10 p-5 text-center md:p-6 md:text-left">
+                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-primary md:mx-0"><Store className="h-5 w-5" /></span>
+                <h3 className="mt-3 text-lg font-extrabold md:text-xl">Sell your <span className="text-accent">products</span></h3>
+                <p className="mt-1 text-xs leading-relaxed text-white/65 md:mt-2 md:text-sm">Open your store on AVG MART in a few simple steps.</p>
+                <div className="mt-4 flex flex-col gap-2.5 sm:flex-row md:flex-wrap">
+                  <Link to="/seller/signup" className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-extrabold text-primary transition hover:brightness-95">
+                    Register as seller
+                  </Link>
+                  <Link to="/sell" className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/20 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/10">
+                    How it works <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                </div>
+                <p className="mt-3 text-xs text-white/55">
+                  Already a seller? <Link to="/seller/login" className="font-bold text-accent hover:underline">Seller login</Link>
+                </p>
+              </div> */}
+
+              <div className="rounded-3xl border border-white/10 bg-white/[0.05] p-5 text-center md:p-6 md:text-left">
+                <h3 className="text-lg font-extrabold md:text-xl">Download our <span className="text-accent">app</span></h3>
+                <p className="mt-1 text-xs leading-relaxed text-white/60 md:mt-2 md:text-sm">Shop groceries and essentials right from your phone.</p>
+                <a
+                  href={PLAY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-accent px-6 py-3 text-primary transition hover:brightness-95 md:mt-5 md:inline-flex md:w-auto"
+                >
+                  <FaGooglePlay className="text-2xl" />
+                  <span className="text-left leading-tight">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wider">Get it on</span>
+                    <span className="block text-base font-extrabold">Google Play</span>
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -122,6 +149,7 @@ const Footer = () => {
               <p>© {new Date().getFullYear()} AVG MART. All rights reserved.</p>
               <Link to="/privacy-policy" className="hidden hover:text-white md:block">Privacy Policy</Link>
               <Link to="/terms-and-conditions" className="hidden hover:text-white md:block">Terms & Conditions</Link>
+              <Link to="/sell" className="hidden hover:text-white md:block">Sell on AVG MART</Link>
             </div>
             <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex cursor-pointer items-center gap-3 rounded-full border border-white/15 py-1.5 pl-5 pr-1.5 font-bold hover:bg-white/10">
               Back to top

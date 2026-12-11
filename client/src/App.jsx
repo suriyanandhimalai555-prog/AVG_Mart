@@ -69,6 +69,7 @@ import NotFound from './pages/NotFound'
 import TermsCondition from './pages/Terms&condition'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import ShippingPolicy from './pages/ShippingPolicy'
+import SellOnAvgMart from "./pages/SellOnAvgMart";
 import ForgotPassword from './pages/ForgotPassword'
 import ShippingChecker from './pages/admin/ShippingChecker'
 
@@ -92,6 +93,7 @@ const App = () => {
         <Route path="terms-and-conditions" element={<TermsCondition />} />
         <Route path="privacy-policy" element={<PrivacyPolicy />} />
         <Route path="shipping-policy" element={<ShippingPolicy />} />
+        <Route path="/sell" element={<SellOnAvgMart />} />
         <Route path="/seller/forgot-password" element={<SellerForgotPassword />} />
         <Route path="/products/:categoryName" element={<CategoryViewPage />} />
         <Route path="/products/:categoryName/:subName" element={<CategoryViewPage />} />
