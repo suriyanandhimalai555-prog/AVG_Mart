@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import {
     Search, ShoppingBag, User, LogOut, ChevronDown, Zap,
     Home, Package, MapPin, X, Navigation, Check, AlertCircle, RefreshCw, ChevronRight, ChevronLeft, Grid, Menu, LayoutGrid
@@ -9,6 +9,7 @@ import { toast } from 'react-hot-toast'
 import useCategoryTree from '../hooks/useCategoryTree'
 import { catUrl, norm } from '../utils/catRoutes'
 import { categoryStyle } from '../utils/categoryStyle'
+import { sortByPopularity } from '../utils/sortCategories'
 import SearchBar from './SearchBar'
 
 const POPULAR_CITIES = [
@@ -17,7 +18,8 @@ const POPULAR_CITIES = [
 
 const Navbar = () => {
     const [cartCount, setCartCount] = useState(0)
-    const { tree: categories, loading: isCategoriesLoading } = useCategoryTree()
+    const { tree: rawCategories, loading: isCategoriesLoading } = useCategoryTree()
+    const categories = useMemo(() => sortByPopularity(rawCategories), [rawCategories]) // best sellers first
     const [isCartLoading, setIsCartLoading] = useState(true)
     const [navSearchQuery, setNavSearchQuery] = useState('')
     const [selectedCategory, setSelectedCategory] = useState(null)
@@ -74,6 +76,14 @@ const Navbar = () => {
             setSelectedCategory(null);
         }
     }, [location.pathname, searchParams]);
+
+    useEffect(() => {
+        const box = scrollContainerRef.current;
+        const active = box?.querySelector('[data-active="true"]');
+        if (!box || !active) return;
+        const left = active.offsetLeft - box.clientWidth / 2 + active.offsetWidth / 2;
+        box.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }, [selectedCategory, categories]);
 
     useEffect(() => {
         const savedLocation = localStorage.getItem("userDeliveryLocation");
@@ -315,15 +325,24 @@ const Navbar = () => {
     </div>
 </header>
 
-            {/* CATEGORY ICON BAR: scrolls away with the page so it does not eat screen space */}
-            <div className="border-b border-gray-100 bg-white font-sans">
-                <div className="relative mx-auto flex max-w-7xl items-center px-1 md:px-6">
+            {/* CATEGORY BAR: best sellers first, one-line labels, scrolls away with the page */}
+            <div className="border-b border-gray-200/70 bg-white shadow-[0_1px_0_rgba(0,0,0,0.02)]">
+                <div className="relative mx-auto max-w-7xl">
+                    {/* soft fades show that the row can be scrolled */}
+                    <div className={`pointer-events-none absolute inset-y-0 left-0 z-[5] w-8 bg-gradient-to-r from-white to-transparent transition-opacity md:w-14 ${canScrollLeft ? 'opacity-100' : 'opacity-0'}`} />
+                    <div className={`pointer-events-none absolute inset-y-0 right-0 z-[5] w-8 bg-gradient-to-l from-white to-transparent transition-opacity md:w-14 ${canScrollRight ? 'opacity-100' : 'opacity-0'}`} />
+
                     {canScrollLeft && (
-                        <button onClick={handlePrevCategoryScroll} aria-label="Previous categories" className="absolute left-1 z-10 hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-gray-900 shadow-lg ring-1 ring-black/10 md:flex">
+                        <button onClick={handlePrevCategoryScroll} aria-label="Previous categories" className="absolute left-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-primary shadow-md ring-1 ring-black/10 transition hover:bg-primary hover:text-white md:flex">
                             <ChevronLeft className="h-4 w-4" />
                         </button>
                     )}
-                    <div ref={scrollContainerRef} onScroll={checkScrollPosition} className="flex flex-1 items-start gap-1 overflow-x-auto scroll-smooth pt-3 [scrollbar-width:none] md:gap-3 [&::-webkit-scrollbar]:hidden">
+
+                    <div
+                        ref={scrollContainerRef}
+                        onScroll={checkScrollPosition}
+                        className="flex items-start gap-0.5 overflow-x-auto scroll-smooth px-2 md:gap-1.5 md:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
                         {[{ id: 'all', name: 'All' }, ...categories].map((cat, index) => {
                             const isAll = cat.id === 'all';
                             const isSelected = isAll
@@ -334,20 +353,36 @@ const Navbar = () => {
                             return (
                                 <button
                                     key={cat.id || cat.name}
+                                    type="button"
+                                    data-active={isSelected}
+                                    aria-current={isSelected ? 'page' : undefined}
+                                    title={cat.name}
                                     onClick={() => handleCategorySelect(isAll ? null : cat)}
-                                    className={`group flex w-[72px] shrink-0 cursor-pointer flex-col items-center gap-1.5 border-b-[3px] pb-2 md:w-[84px] ${isSelected ? 'border-primary' : 'border-transparent'}`}
+                                    className="group relative flex w-[76px] shrink-0 cursor-pointer flex-col items-center gap-1.5 px-1 pb-3 pt-3 md:w-[92px]"
                                 >
-                                    <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br transition duration-300 group-hover:-translate-y-1 group-hover:rotate-3 group-hover:shadow-md ${style.tile}`}>
-                                        <Icon strokeWidth={1.75} className={`h-6 w-6 ${style.icon}`} />
+                                    <span
+                                        className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br shadow-sm ring-1 transition duration-300 md:h-[52px] md:w-[52px] ${style.tile} ${isSelected ? 'scale-105 shadow-md ring-2 ring-primary ring-offset-2' : 'ring-black/5 group-hover:-translate-y-0.5 group-hover:shadow-md'}`}
+                                    >
+                                        <Icon strokeWidth={1.75} className={`h-6 w-6 transition duration-300 group-hover:scale-110 ${style.icon}`} />
                                     </span>
-                                    <span className={`line-clamp-2 text-center text-[11px] capitalize leading-tight ${isSelected ? 'font-black text-gray-900' : 'font-semibold text-gray-600'}`}>{cat.name}</span>
+                                    {/* one line only; a long name is cut with ... */}
+                                    <span className={`block w-full min-w-0 truncate whitespace-nowrap text-center text-[11px] capitalize leading-none transition-colors md:text-xs ${isSelected ? 'font-black text-primary' : 'font-semibold text-gray-600 group-hover:text-gray-900'}`}>
+                                        {cat.name}
+                                    </span>
+                                    <span className={`absolute bottom-0 left-1/2 h-[3px] -translate-x-1/2 rounded-full bg-accent transition-all duration-300 ${isSelected ? 'w-8 opacity-100' : 'w-0 opacity-0 group-hover:w-4 group-hover:opacity-60'}`} />
                                 </button>
                             );
                         })}
-                        {isCategoriesLoading && Array.from({ length: 8 }).map((_, i) => <div key={i} className="mb-3 h-12 w-12 shrink-0 animate-pulse rounded-2xl bg-gray-100" />)}
+                        {isCategoriesLoading && Array.from({ length: 8 }).map((_, i) => (
+                            <div key={i} className="flex w-[76px] shrink-0 flex-col items-center gap-2 px-1 pb-3 pt-3 md:w-[92px]">
+                                <div className="h-12 w-12 animate-pulse rounded-2xl bg-gray-100 md:h-[52px] md:w-[52px]" />
+                                <div className="h-2 w-12 animate-pulse rounded-full bg-gray-100" />
+                            </div>
+                        ))}
                     </div>
+
                     {canScrollRight && (
-                        <button onClick={handleNextCategoryScroll} aria-label="More categories" className="absolute right-1 z-10 hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-gray-900 shadow-lg ring-1 ring-black/10 md:flex">
+                        <button onClick={handleNextCategoryScroll} aria-label="More categories" className="absolute right-2 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-primary shadow-md ring-1 ring-black/10 transition hover:bg-primary hover:text-white md:flex">
                             <ChevronRight className="h-4 w-4" />
                         </button>
                     )}

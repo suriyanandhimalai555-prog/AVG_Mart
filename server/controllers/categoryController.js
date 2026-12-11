@@ -63,6 +63,23 @@ const freeSlug = async (db, name, parentId, ignoreId = null) => {
   return `${base}-${Date.now()}`;
 };
 
+// Units bought (cancelled orders ignored). A main category counts everything sold inside it (its own
+// products + its sub categories); a sub category counts only its own. Used to show best sellers first.
+const SOLD_SQL = `
+  (SELECT COALESCE(SUM(oi.quantity), 0)
+     FROM order_items oi
+     JOIN orders   o ON o.id::text = oi.order_id::text
+     JOIN products x ON x.id::text = oi.product_id::text
+    WHERE lower(o.status) NOT LIKE '%cancel%'
+      AND lower(x.category) = lower(CASE WHEN c.parent_id IS NULL THEN c.name ELSE p.name END)
+      AND (c.parent_id IS NULL OR lower(x.sub_category) = lower(c.name)))::int AS sales_count`;
+
+// best sellers first, then categories with more products, then A-Z
+const byPopularity = (a, b) =>
+  Number(b.sales_count || 0) - Number(a.sales_count || 0) ||
+  Number(b.product_count || 0) - Number(a.product_count || 0) ||
+  String(a.name).localeCompare(String(b.name));
+
 // every category row + its parent + product counts.
 //   main -> product_count = ALL products in it (own + its sub categories), direct_count = products sitting directly in it
 //   sub  -> product_count = products in that sub category
@@ -79,7 +96,8 @@ const listSql = (approvedOnly) => `
          END::int AS product_count,
          CASE WHEN c.parent_id IS NULL THEN
            (SELECT COUNT(*) FROM products x WHERE lower(x.category) = lower(c.name) AND COALESCE(x.sub_category, '') = '' ${approvedOnly ? 'AND x.is_approved = true' : ''})
-         ELSE NULL END::int AS direct_count
+         ELSE NULL END::int AS direct_count,
+         ${SOLD_SQL}
     FROM categories c
     LEFT JOIN categories p ON p.id = c.parent_id
 `;
@@ -87,12 +105,12 @@ const listSql = (approvedOnly) => `
 const buildTree = (rows) => {
   const mains = rows.filter((r) => r.parent_id === null || r.parent_id === undefined);
   return mains
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort(byPopularity)
     .map((m) => ({
       ...m,
       subCategories: rows
         .filter((r) => String(r.parent_id) === String(m.id))
-        .sort((a, b) => a.name.localeCompare(b.name)),
+        .sort(byPopularity),
     }));
 };
 
@@ -100,6 +118,7 @@ const buildTree = (rows) => {
 // GET /api/categories            -> flat list: mains and subs together (parent_id tells them apart)
 // GET /api/categories?parentId=5 -> only the sub categories of main 5
 // GET /api/categories?type=main  -> only main categories
+// GET /api/categories?sort=popular -> best sellers first (default is A-Z; the admin page uses A-Z)
 export const getAllCategories = async (req, res) => {
   try {
     const where = [];
@@ -107,7 +126,8 @@ export const getAllCategories = async (req, res) => {
     if (req.query.parentId) { params.push(String(req.query.parentId)); where.push(`c.parent_id::text = $${params.length}`); }
     else if (req.query.type === 'main') where.push('c.parent_id IS NULL');
     else if (req.query.type === 'sub') where.push('c.parent_id IS NOT NULL');
-    const sql = `${listSql(req.query.approved === 'true')} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY c.name ASC`;
+    const order = req.query.sort === 'popular' ? 'sales_count DESC, product_count DESC, c.name ASC' : 'c.name ASC';
+    const sql = `${listSql(req.query.approved === 'true')} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY ${order}`;
     const { rows } = await pool.query(sql, params);
     return res.status(200).json(rows);
   } catch (error) {

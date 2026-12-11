@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import useCategoryTree from '../hooks/useCategoryTree'
 import { catUrl } from '../utils/catRoutes'
 import { categoryStyle } from '../utils/categoryStyle'
+import { sortByPopularity } from '../utils/sortCategories'
 
 // 2 rows, columns flow sideways. The part-visible last column tells people they can swipe.
 const RAIL = 'grid snap-x snap-mandatory grid-flow-col grid-rows-2 gap-x-3 gap-y-4 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden auto-cols-[20%] sm:auto-cols-[17%] md:auto-cols-[14%] lg:auto-cols-[11.4%] xl:auto-cols-[10.4%]'
@@ -25,7 +26,8 @@ const Tile = ({ category, index, onClick }) => {
 
 const CategoryShowcase = () => {
   const navigate = useNavigate()
-  const { tree, loading } = useCategoryTree()
+  const { tree: rawTree, loading } = useCategoryTree()
+  const tree = useMemo(() => sortByPopularity(rawTree), [rawTree]) // most bought first
   const ref = useRef(null)
   const [edge, setEdge] = useState({ left: false, right: false })
 
