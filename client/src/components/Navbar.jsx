@@ -108,6 +108,15 @@ const Navbar = () => {
         }
     }, []);
 
+    useEffect(() => {
+        if (!isLocationModalOpen) return;
+        const onKey = (e) => { if (e.key === 'Escape') setIsLocationModalOpen(false); };
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKey);
+        return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+    }, [isLocationModalOpen]);
+
     const requestLiveLocation = (silentMode = false) => {
         setIsLocationLoading(true);
         if ("geolocation" in navigator) {
@@ -515,106 +524,128 @@ const Navbar = () => {
                 </div>
             )}
 
-            {/* LOCATION SELECTOR POPUP MODAL */}
+            {/* LOCATION SELECTOR: bottom sheet on phones, centred card from sm up */}
             {isLocationModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-                    <div className="bg-white border border-gray-100 w-full max-w-md rounded-3xl p-6 relative space-y-5 shadow-2xl text-left animate-fadeIn">
-                        <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-                            <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-xl bg-cream flex items-center justify-center">
-                                    <MapPin className="w-4 h-4 text-primary" />
+                <div
+                    className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-xs sm:items-center sm:p-4"
+                    onClick={() => setIsLocationModalOpen(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Select delivery location"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-gray-100 bg-white text-left shadow-2xl animate-slideUp sm:max-h-[90dvh] sm:rounded-3xl sm:animate-fadeIn"
+                    >
+                        {/* grab handle (phones) */}
+                        <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-gray-200 sm:hidden" />
+
+                        {/* header stays visible while the body scrolls */}
+                        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-100 px-5 pb-3 pt-3 sm:pt-5">
+                            <div className="flex min-w-0 items-center gap-2">
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cream">
+                                    <MapPin className="h-4 w-4 text-primary" />
                                 </div>
-                                <h3 className="text-sm font-black uppercase text-gray-900 tracking-wide">
-                                    Select Delivery Location
-                                </h3>
+                                <h3 className="truncate text-sm font-black uppercase tracking-wide text-gray-900">Select Delivery Location</h3>
                             </div>
                             <button
                                 onClick={() => setIsLocationModalOpen(false)}
-                                className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-400 hover:text-black cursor-pointer"
+                                aria-label="Close"
+                                className="shrink-0 cursor-pointer rounded-xl p-2 text-gray-400 hover:bg-gray-100 hover:text-black"
                             >
-                                <X className="w-4 h-4" />
+                                <X className="h-4 w-4" />
                             </button>
                         </div>
 
-                        {isPermissionBlocked ? (
-                            <div className="p-4 bg-amber-50 border border-amber-200/80 rounded-2xl space-y-2 text-left">
-                                <div className="flex items-center gap-2 text-amber-800 font-extrabold text-xs">
-                                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                                    <span>Location Permission Blocked</span>
+                        {/* scrolling body */}
+                        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-4">
+                            {isPermissionBlocked ? (
+                                <div className="space-y-2 rounded-2xl border border-amber-200/80 bg-amber-50 p-4 text-left">
+                                    <div className="flex items-center gap-2 text-xs font-extrabold text-amber-800">
+                                        <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                                        <span>Location Permission Blocked</span>
+                                    </div>
+                                    <p className="text-[11px] font-medium leading-relaxed text-amber-900">
+                                        Your browser has blocked location access for this site. To unblock:
+                                    </p>
+                                    <ol className="list-decimal space-y-1 pl-4 text-[11px] font-medium text-amber-900">
+                                        <li>Tap the <strong>Settings icon</strong> next to the URL address bar.</li>
+                                        <li>Set <strong>Location</strong> permission to <strong>Allow</strong>.</li>
+                                        <li>Tap below to refresh.</li>
+                                    </ol>
+                                    <button
+                                        onClick={() => requestLiveLocation(false)}
+                                        className="mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-600 py-3 text-xs font-bold text-white transition-colors hover:bg-amber-700"
+                                    >
+                                        <RefreshCw className={`h-3.5 w-3.5 ${isLocationLoading ? 'animate-spin' : ''}`} />
+                                        <span>Re-check Permission</span>
+                                    </button>
                                 </div>
-                                <p className="text-[11px] text-amber-900 leading-relaxed font-medium">
-                                    Your browser has blocked location access for this site. To unblock:
-                                </p>
-                                <ol className="text-[11px] text-amber-900 space-y-1 pl-4 list-decimal font-medium">
-                                    <li>Click the <strong>Settings icon</strong> next to the URL address bar.</li>
-                                    <li>Set <strong>Location</strong> permission to <strong>Allow</strong>.</li>
-                                    <li>Click below to refresh.</li>
-                                </ol>
+                            ) : (
                                 <button
                                     onClick={() => requestLiveLocation(false)}
-                                    className="mt-2 w-full flex items-center justify-center gap-2 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                                    disabled={isLocationLoading}
+                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3.5 text-xs font-black uppercase tracking-wider text-white shadow-md transition-all active:scale-[0.98] disabled:opacity-50"
                                 >
-                                    <RefreshCw className={`w-3.5 h-3.5 ${isLocationLoading ? 'animate-spin' : ''}`} />
-                                    <span>Re-check Permission</span>
+                                    <Navigation className={`h-4 w-4 ${isLocationLoading ? 'animate-spin' : ''}`} />
+                                    <span>{isLocationLoading ? 'Detecting Location...' : 'Use Current GPS Location'}</span>
                                 </button>
+                            )}
+
+                            <div className="flex items-center gap-2">
+                                <div className="h-px flex-1 bg-gray-100" />
+                                <span className="text-[10px] font-black uppercase text-gray-400">Or search city</span>
+                                <div className="h-px flex-1 bg-gray-100" />
                             </div>
-                        ) : (
-                            <button
-                                onClick={() => requestLiveLocation(false)}
-                                disabled={isLocationLoading}
-                                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-white font-black text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer active:scale-98 disabled:opacity-50"
-                                style={{ backgroundColor: 'var(--color-primary)' }}
+
+                            <form
+                                className="flex gap-2"
+                                onSubmit={(e) => { e.preventDefault(); handleSelectManualLocation(manualCityInput); }}
                             >
-                                <Navigation className={`w-4 h-4 ${isLocationLoading ? 'animate-spin' : ''}`} />
-                                <span>{isLocationLoading ? 'Detecting Location...' : 'Use Current GPS Location'}</span>
-                            </button>
-                        )}
+                                {/* text-base on phones stops iOS zooming the page when the field is focused */}
+                                <input
+                                    type="text"
+                                    value={manualCityInput}
+                                    onChange={(e) => setManualCityInput(e.target.value)}
+                                    placeholder="Enter City or Pincode..."
+                                    enterKeyHint="done"
+                                    autoComplete="off"
+                                    className="min-w-0 flex-1 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-base font-bold text-gray-900 outline-none focus:border-gray-400 focus:bg-white sm:py-2.5 sm:text-xs"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={!manualCityInput.trim()}
+                                    className="shrink-0 cursor-pointer rounded-2xl bg-gray-900 px-4 py-3 text-xs font-extrabold uppercase text-white hover:bg-black disabled:opacity-50 sm:py-2.5"
+                                >
+                                    Apply
+                                </button>
+                            </form>
 
-                        <div className="flex items-center gap-2">
-                            <div className="flex-1 h-[1px] bg-gray-100" />
-                            <span className="text-[10px] font-black text-gray-400 uppercase">OR SEARCH CITY</span>
-                            <div className="flex-1 h-[1px] bg-gray-100" />
-                        </div>
-
-                        <div className="flex gap-2">
-                            <input
-                                type="text"
-                                value={manualCityInput}
-                                onChange={(e) => setManualCityInput(e.target.value)}
-                                placeholder="Enter City or Pincode..."
-                                className="flex-1 bg-gray-50 border border-gray-200 focus:bg-white focus:border-gray-400 rounded-2xl px-4 py-2.5 text-xs font-bold text-gray-900 outline-none"
-                            />
-                            <button
-                                onClick={() => handleSelectManualLocation(manualCityInput)}
-                                disabled={!manualCityInput.trim()}
-                                className="px-4 py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-extrabold uppercase rounded-2xl disabled:opacity-50 cursor-pointer"
-                            >
-                                Apply
-                            </button>
-                        </div>
-
-                        <div className="space-y-2 pt-1">
-                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider block">Popular Hubs</span>
-                            <div className="flex flex-wrap gap-1.5">
-                                {POPULAR_CITIES.map((city) => {
-                                    const isCurrent = userLocationText.toLowerCase().includes(city.toLowerCase());
-                                    return (
-                                        <button
-                                            key={city}
-                                            onClick={() => handleSelectManualLocation(city)}
-                                            className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all cursor-pointer flex items-center gap-1 ${isCurrent
-                                                    ? 'bg-cream text-primary border-primary font-extrabold'
-                                                    : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200/80'
-                                                }`}
-                                        >
-                                            {isCurrent && <Check className="w-3 h-3 text-primary" />}
-                                            <span>{city}</span>
-                                        </button>
-                                    );
-                                })}
+                            <div className="space-y-2">
+                                <span className="block text-[10px] font-black uppercase tracking-wider text-gray-400">Popular Hubs</span>
+                                <div className="flex flex-wrap gap-2">
+                                    {POPULAR_CITIES.map((city) => {
+                                        const isCurrent = userLocationText.toLowerCase().includes(city.toLowerCase());
+                                        return (
+                                            <button
+                                                key={city}
+                                                onClick={() => handleSelectManualLocation(city)}
+                                                className={`flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${isCurrent
+                                                    ? 'border-primary bg-cream font-extrabold text-primary'
+                                                    : 'border-gray-200/80 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                                                    }`}
+                                            >
+                                                {isCurrent && <Check className="h-3 w-3 text-primary" />}
+                                                <span>{city}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
                         </div>
 
+                        {/* keeps the content clear of the phone's home bar */}
+                        <div className="h-[env(safe-area-inset-bottom)] shrink-0" />
                     </div>
                 </div>
             )}
