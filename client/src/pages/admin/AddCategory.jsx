@@ -1,22 +1,48 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
-import { Plus, Layers, Search, Edit3, Trash2, ImagePlus, Download, X, Package, CornerDownRight, Link2, Copy } from 'lucide-react'
+import { Plus, Layers, Search, Edit3, Trash2, ImagePlus, Download, X, Package, CornerDownRight, Link2, Copy, Sparkles } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal, { ConfirmDialog } from '../../components/Modal'
 import { splitAttributes, attrKind, authHeaders } from '../../utils/variants'
 import Pagination, { usePagination } from '../../components/Pagination'
+import { getSuggestedSpecs } from '../../utils/categorySpecs'
 
 const API_CAT_URL = `${import.meta.env.VITE_APP_BASE_URL}/api/categories`
 
-const SPEC_SUGGESTIONS = ['Brand Name', 'RAM and ROM', 'Battery', 'Water Resistant', 'Warranty', 'Material', 'Author', 'Language']
-const COLOR_SUGGESTIONS = ['Black', 'White', 'Blue', 'Red', 'Green', 'Grey', 'Yellow', 'Pink']
+const COLOR_SUGGESTIONS = [
+  // Basic & Neutral Colors
+  'Black', 'White', 'Off-White', 'Ivory', 'Cream', 'Beige',
+  'Grey', 'Light Grey', 'Dark Grey', 'Charcoal', 'Silver',
+  // Blues
+  'Blue', 'Navy Blue', 'Sky Blue', 'Royal Blue', 'Light Blue',
+  'Turquoise', 'Teal', 'Aqua', 'Cyan', 'Indigo', 'Denim Blue',
+  // Reds, Pinks & Purples
+  'Red', 'Maroon', 'Burgundy', 'Wine', 'Crimson', 'Coral',
+  'Pink', 'Baby Pink', 'Hot Pink', 'Rose Pink', 'Blush', 'Peach',
+  'Magenta', 'Purple', 'Violet', 'Lavender', 'Lilac', 'Plum', 'Mauve',
+  // Greens
+  'Green', 'Dark Green', 'Light Green', 'Olive Green', 'Mint Green',
+  'Emerald Green', 'Forest Green', 'Bottle Green', 'Lime Green',
+  'Sea Green', 'Sage Green', 'Pista Green',
+  // Yellows & Oranges
+  'Yellow', 'Mustard Yellow', 'Lemon Yellow', 'Orange',
+  'Rust', 'Terracotta', 'Amber',
+  // Browns & Earth Tones
+  'Brown', 'Dark Brown', 'Light Brown', 'Tan', 'Camel',
+  'Coffee', 'Chocolate', 'Khaki', 'Sand',
+  // Metallics & Special Variants
+  'Gold', 'Rose Gold', 'Bronze', 'Copper', 'Champagne',
+  'Multicolor', 'Transparent'
+]
+
 const SIZE_PRESETS = {
-  'Clothing (S-XXL)': ['S', 'M', 'L', 'XL', 'XXL'],
-  'Footwear (UK 6-11)': ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11'],
+  'Clothing (S-XXL)': ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+  'Footwear (UK 6-11)': ['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11', 'UK 12'],
   'Kids (2-12)': ['2', '4', '6', '8', '10', '12']
 }
+
 const PACK_PRESETS = {
-  'Weights': ['100gram', '200gram', '250gram', '1/2 kg', '1kg'],
-  'Liquids': ['100ml', '200ml', '250ml', '1/2 litre', '1 litre']
+  'Weights': ['20gram', '50gram', '100gram', '200gram', '250gram', '1/2 kg', '1kg'],
+  'Liquids': ['20ml', '50ml', '100ml', '200ml', '250ml', '1/2 litre', '1 litre']
 }
 
 const EMPTY = { name: '', file: null, preview: '', attrs: [], parentId: '' }
@@ -128,16 +154,40 @@ const AddCategory = () => {
     return { ...f, attrs: [...f.attrs, ...list.filter((x) => !have.has(x.toLowerCase()))] }
   })
 
+  const parentName = useMemo(() => {
+    if (!form.parentId) return ''
+    return mains.find((m) => String(m.id) === String(form.parentId))?.name || ''
+  }, [mains, form.parentId])
+
+  const specSuggestions = useMemo(
+    () => getSuggestedSpecs(form.name, parentName),
+    [form.name, parentName]
+  )
+
   const openCreate = (parent = null) => {
     setEditing(null)
-    setForm({ ...EMPTY, parentId: parent ? String(parent.id) : '' })
+    const suggested = getSuggestedSpecs('', parent?.name || '')
+    setForm({ ...EMPTY, parentId: parent ? String(parent.id) : '', attrs: parent ? suggested.slice(0, 4) : [] })
     setModalOpen(true)
   }
+
   const openEdit = (cat) => {
     setEditing(cat)
-    setForm({ name: cat.name, file: null, preview: cat.image_url || '', attrs: Array.isArray(cat.attributes) ? cat.attributes : [], parentId: isMainCat(cat) ? '' : String(cat.parent_id) })
+    const pName = isMainCat(cat) ? '' : (mains.find((m) => String(m.id) === String(cat.parent_id))?.name || '')
+    const baseAttrs = Array.isArray(cat.attributes) ? cat.attributes : []
+    const suggested = getSuggestedSpecs(cat.name, pName)
+    // Merge suggested specs into the chip list if not already present (without auto-selecting them unless already in cat.attributes)
+    setForm({
+      name: cat.name,
+      file: null,
+      preview: cat.image_url || '',
+      attrs: baseAttrs,
+      parentId: isMainCat(cat) ? '' : String(cat.parent_id),
+      _extraSuggestions: suggested
+    })
     setModalOpen(true)
   }
+
   const pickImage = (e) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -228,8 +278,6 @@ const AddCategory = () => {
   }, [mains, subsOf, search, show])
 
   const isSub = !!form.parentId
-  const parentName = mains.find((m) => String(m.id) === String(form.parentId))?.name
-
   const pg = usePagination(shown, { size: 6, resetOn: [search, show] })
 
   return (
@@ -400,7 +448,7 @@ const AddCategory = () => {
               <input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={isSub ? 'e.g. Shirts' : "e.g. Men's Fashion"}
+                placeholder={isSub ? 'e.g. T-Shirts & Casual Shirts' : "e.g. Men's Clothing"}
                 maxLength={60}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-lime-400 focus:outline-none"
               />
@@ -415,17 +463,44 @@ const AddCategory = () => {
             </div>
           </div>
 
-          <Section title="Details the admin types" hint="Shown as text boxes on the product form, e.g. Brand Name: Nike.">
+          <Section
+            title="Details the admin types (Specifications)"
+            hint={
+              isSub || form.name.trim()
+                ? `Suggested for "${form.name.trim() || parentName}". Shown as text boxes on the product form.`
+                : 'Shown as text boxes on the product form, e.g. Brand Name: Nike.'
+            }
+            action={
+              <button
+                type="button"
+                onClick={() => addMany(specSuggestions)}
+                className="inline-flex items-center gap-1 rounded-lg border border-lime-500/40 bg-lime-50 px-2.5 py-1 text-[10px] font-bold text-lime-800 hover:bg-lime-100 cursor-pointer"
+              >
+                <Sparkles className="h-3 w-3" /> Add suggested specs
+              </button>
+            }
+          >
             <div className="flex flex-wrap gap-1.5">
-              {SPEC_SUGGESTIONS.map((s) => (
-                <button key={s} type="button" onClick={() => toggleAttr(s)} className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${hasAttr(s) ? 'border-lime-500/50 bg-lime-50 text-lime-700' : 'border-slate-200 bg-slate-100 text-slate-500 hover:text-slate-800'}`}>
+              {specSuggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => toggleAttr(s)}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                    hasAttr(s)
+                      ? 'border-lime-500/50 bg-lime-50 text-lime-700'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                  }`}
+                >
                   {hasAttr(s) ? '✓ ' : '+ '}{s}
                 </button>
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              {groups.specs.filter((s) => !SPEC_SUGGESTIONS.includes(s)).map((s) => <Chip key={s} tone="amber" onRemove={() => removeAttr(s)}>{s}</Chip>)}
-              <AddInput placeholder="Custom detail..." onAdd={addAttr} />
+              {groups.specs.filter((s) => !specSuggestions.some((x) => x.toLowerCase() === s.toLowerCase())).map((s) => (
+                <Chip key={s} tone="amber" onRemove={() => removeAttr(s)}>{s}</Chip>
+              ))}
+              <AddInput placeholder="Custom specification..." onAdd={addAttr} />
             </div>
           </Section>
 
