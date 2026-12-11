@@ -517,7 +517,7 @@ const Navbar = () => {
 
             {/* LOCATION SELECTOR POPUP MODAL */}
             {isLocationModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
                     <div className="bg-white border border-gray-100 w-full max-w-md rounded-3xl p-6 relative space-y-5 shadow-2xl text-left animate-fadeIn">
                         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                             <div className="flex items-center gap-2">
