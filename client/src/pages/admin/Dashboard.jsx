@@ -29,7 +29,7 @@ const formatDate = (raw) => {
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
 }
 
-const Items = ({ data }) => {
+const Items = ({ data, wrap = false }) => {
   let list = []
   if (Array.isArray(data)) list = data
   else if (typeof data === 'string') {
@@ -37,12 +37,12 @@ const Items = ({ data }) => {
   }
   if (!list.length) return <span className="text-primary/45">No items listed</span>
   return (
-    <div className="max-w-xs space-y-0.5">
+    <div className={wrap ? 'space-y-1' : 'max-w-xs space-y-0.5'}>
       {list.map((p, i) => {
         if (!p || typeof p !== 'object') return <div key={i} className="text-primary/60">{String(p)}</div>
         const size = p.selected_size || p.size
         return (
-          <div key={i} className="truncate text-xs text-primary/70">
+          <div key={i} className={`text-xs text-primary/70 ${wrap ? 'break-words' : 'truncate'}`}>
             <b className="font-semibold text-primary">{p.qty || p.quantity || 1}×</b> {p.name || p.product_name || 'Item'}{size ? ` (${String(size).split('__imgIdx:')[0]})` : ''}
           </div>
         )
@@ -113,14 +113,14 @@ const Dashboard = () => {
   ]
 
   return (
-    <div className="min-h-screen space-y-6 rounded-2xl bg-cream p-4 text-primary sm:p-6 lg:p-8">
+    <div className="min-w-0 space-y-4 text-primary sm:min-h-screen sm:space-y-6 sm:rounded-2xl sm:bg-cream sm:p-6 sm:shadow-sm lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Overview</p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-primary sm:text-3xl">Store dashboard</h2>
+          <h2 className="mt-1 text-xl font-extrabold tracking-tight text-primary sm:text-3xl">Store dashboard</h2>
           <p className="mt-1 text-sm text-primary/60">Sales, delivery progress and the latest customer orders at a glance.</p>
         </div>
-        <button onClick={load} disabled={loading} className="inline-flex items-center gap-2 self-start rounded-xl border border-primary-light bg-white px-4 py-2.5 text-xs font-bold text-primary/80 shadow-sm hover:bg-primary-light disabled:opacity-60 cursor-pointer sm:self-auto">
+        <button onClick={load} disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-primary-light bg-white px-4 py-2.5 text-xs font-bold text-primary/80 shadow-sm hover:bg-primary-light disabled:opacity-60 cursor-pointer sm:w-auto">
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
@@ -131,12 +131,17 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5">
         {stats.map((s, i) => (
-          <div key={s.title} className={`flex flex-col justify-between gap-5 rounded-2xl border border-primary-light bg-white p-4 shadow-sm ${i === 1 ? 'col-span-2 lg:col-span-1' : ''}`}>
-            <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.tone}`}>{s.icon}</span>
-            <div>
-              <p className="truncate text-xl font-extrabold tracking-tight text-primary sm:text-2xl">{s.value}</p>
+          <div
+            key={s.title}
+            className={`flex min-w-0 items-center gap-3 rounded-2xl border border-primary-light bg-white p-3.5 shadow-sm sm:flex-col sm:items-start sm:justify-between sm:gap-5 sm:p-4 ${
+              i === 1 ? 'order-first col-span-2 sm:col-span-4 lg:order-none lg:col-span-1' : ''
+            }`}
+          >
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${s.tone}`}>{s.icon}</span>
+            <div className="min-w-0">
+              <p className="break-words text-lg font-extrabold leading-tight tracking-tight text-primary sm:text-2xl">{s.value}</p>
               <p className="mt-0.5 text-xs font-medium text-primary/60">{s.title}</p>
             </div>
           </div>
@@ -144,8 +149,8 @@ const Dashboard = () => {
       </div>
 
       {total > 0 && (
-        <div className="rounded-2xl border border-primary-light bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
+        <div className="rounded-2xl border border-primary-light bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="text-sm font-extrabold text-primary">Order progress</h3>
             <span className="text-xs text-primary/60">{pct(counts.delivered)}% delivered</span>
           </div>
@@ -163,10 +168,10 @@ const Dashboard = () => {
       )}
 
       <div className="overflow-hidden rounded-2xl border border-primary-light bg-white shadow-sm">
-        <div className="flex flex-col gap-1 border-b border-primary-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1 border-b border-primary-soft px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
             <h3 className="text-base font-extrabold text-primary">Recent customer orders</h3>
-            <p className="text-xs text-primary/60">Click a status badge to move the order to its next step.</p>
+            <p className="text-xs text-primary/60">Tap a status badge to move the order to its next step.</p>
           </div>
           <span className="text-xs font-semibold text-primary/45">{total} order{total === 1 ? '' : 's'}</span>
         </div>
@@ -176,7 +181,43 @@ const Dashboard = () => {
         ) : total === 0 ? (
           <div className="py-20 text-center text-sm text-primary/45">{error ? 'Orders could not be loaded.' : 'No orders yet.'}</div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-primary-soft md:hidden">
+            {pg.items.map((o) => {
+              const st = norm(o.status)
+              const cfg = STATUS[st]
+              const raw = String(o.total ?? o.total_price ?? '')
+              return (
+                <li key={o.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-all font-mono text-xs font-bold text-primary">#{o.id}</p>
+                      <p className="mt-0.5 break-words text-sm font-extrabold text-primary">{o.customer || 'Customer'}</p>
+                    </div>
+                    <p className="shrink-0 text-right text-[11px] leading-snug text-primary/55">{formatDate(o.created_at)}</p>
+                  </div>
+                  <div className="rounded-xl bg-cream p-3"><Items data={o.items} wrap /></div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-primary/45">Total</p>
+                      <p className="font-mono text-base font-extrabold text-primary">{raw.startsWith('₹') ? raw : inr(amount(o))}</p>
+                    </div>
+                    <button
+                      onClick={() => advance(o)}
+                      disabled={st === 'delivered'}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[11px] font-bold transition cursor-pointer ${cfg.pill}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
+                      {o.status || cfg.label}
+                      {st !== 'delivered' && <ArrowRight className="h-3 w-3 opacity-60" />}
+                    </button>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
                 <tr className="bg-cream text-[11px] font-bold uppercase tracking-wider text-primary/60">
@@ -217,6 +258,7 @@ const Dashboard = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       <Pagination pg={pg} label="orders" />

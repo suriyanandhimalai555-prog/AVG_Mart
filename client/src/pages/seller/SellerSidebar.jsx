@@ -66,9 +66,9 @@ const SellerSidebar = () => {
 
       {isOpen && <div onClick={() => setIsOpen(false)} className="fixed inset-0 z-40 bg-primary/40 backdrop-blur-sm lg:hidden" />}
 
-      <aside className={`fixed inset-y-0 left-0 z-50 flex h-screen w-72 flex-col border-r border-primary-light bg-white select-none transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:w-64 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[85vw] flex-col border-r border-primary-light bg-white select-none transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-64 lg:max-w-none lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         {/* brand: logo + AVG MART / Seller Panel / store name */}
-        <div className="flex items-center justify-between gap-3 border-b border-primary-soft px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-primary-soft px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/10 ring-1 ring-accent/30">
               <img src={Logo} alt="AVG Mart" className="h-9 w-9 object-contain" />
@@ -84,7 +84,7 @@ const SellerSidebar = () => {
           <button onClick={() => setIsOpen(false)} aria-label="Close menu" className="rounded-lg p-1.5 text-primary/45 hover:bg-primary-soft hover:text-primary/80 lg:hidden cursor-pointer"><X className="h-4 w-4" /></button>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           {SECTIONS.map((sec) => (
             <div key={sec.title} className="space-y-1">
               <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary/45">{sec.title}</p>
@@ -104,7 +104,7 @@ const SellerSidebar = () => {
           ))}
         </nav>
 
-        <div className="border-t border-primary-soft p-3">
+        <div className="shrink-0 border-t border-primary-soft p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-primary/60 transition hover:bg-red-50 hover:text-red-600 cursor-pointer"><LogOut className="h-[18px] w-[18px]" /> Log out</button>
         </div>
       </aside>
