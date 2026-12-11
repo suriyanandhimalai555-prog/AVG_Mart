@@ -1,11 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { Search, Store, Mail, Phone, MapPin, Building2, CreditCard, RefreshCw, Eye, UserCheck } from 'lucide-react'
+import { Search, Store, Mail, Phone, MapPin, Building2, CreditCard, RefreshCw, Eye, UserCheck, FileText, ExternalLink } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 import Pagination, { usePagination } from '../../components/Pagination'
 
 const Row = ({ k, v, mono }) => <p className="flex justify-between gap-3 border-b border-primary-soft py-1.5 last:border-0"><span className="text-primary/60">{k}</span><span className={`text-right font-semibold text-primary break-all ${mono ? 'font-mono' : ''}`}>{v || 'N/A'}</span></p>
 const Box = ({ icon: I, title, children }) => <div className="rounded-2xl border border-primary-light bg-cream p-4 text-xs"><h4 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary/60"><I className="h-3.5 w-3.5 text-primary" />{title}</h4>{children}</div>
+
+const isImage = (u) => /\.(png|jpe?g)(\?|$)/i.test(u || '')
+const DocLink = ({ url, label = 'View certificate', className = '' }) =>
+  url ? (
+    <a href={url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 font-sans font-bold text-primary underline decoration-accent decoration-2 underline-offset-2 hover:text-accent ${className}`}>
+      <FileText className="h-3 w-3 shrink-0" /> {label} <ExternalLink className="h-3 w-3 shrink-0 opacity-60" />
+    </a>
+  ) : (
+    <span className="font-sans text-primary/40">No certificate</span>
+  )
 
 const SellerList = () => {
   const [sellers, setSellers] = useState([])
@@ -82,7 +92,7 @@ const SellerList = () => {
                     <td className="space-y-1 px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-primary/80"><Mail className="h-3 w-3 text-primary/45" />{x.email}</p><p className="flex items-center gap-1.5 text-primary/60"><Phone className="h-3 w-3 text-primary/45" />{x.phone || 'N/A'}</p></td>
                     <td className="px-5 py-4 text-xs">{x.referred_by_name || x.referred_by_code ? <div className="space-y-0.5"><p className="flex items-center gap-1.5 font-bold text-primary"><UserCheck className="h-3.5 w-3.5 text-primary" />{x.referred_by_name || x.referred_by_store}</p>{x.referred_by_store && x.referred_by_name && <p className="pl-5 text-primary/60">{x.referred_by_store}</p>}{x.referred_by_code && <span className="ml-5 inline-block rounded bg-accent/10 px-2 py-0.5 font-mono text-[10px] font-bold text-primary ring-1 ring-accent/30">{x.referred_by_code}</span>}</div> : <span className="text-primary/45">Direct / None</span>}</td>
                     <td className="px-5 py-4 text-xs"><p className="flex items-center gap-1.5 text-primary/80"><MapPin className="h-3 w-3 text-primary" />{x.city ? `${x.city}, ${x.state}` : 'N/A'}</p><p className="pl-5 font-mono text-primary/45">{x.pincode}</p></td>
-                    <td className="px-5 py-4 font-mono text-xs"><p className="text-primary">GST: {x.gst_number || 'N/A'}</p><p className="text-primary/60">PAN: {x.pan_number || 'N/A'}</p></td>
+                    <td className="px-5 py-4 font-mono text-xs"><p className="text-primary">GST: {x.gst_number || 'N/A'}</p><p className="text-primary/60">PAN: {x.pan_number || 'N/A'}</p><p className="mt-1"><DocLink url={x.gst_document} label="GST certificate" /></p></td>
                     <td className="px-5 py-4"><span className="rounded-md bg-primary-soft px-2.5 py-1 text-[11px] font-bold uppercase text-primary/80">{x.shipping_type || 'Standard'}</span></td>
                     <td className="px-5 py-4 text-center"><button onClick={() => setSelectedSeller(x)} title="View full details" className="rounded-xl border border-primary-light bg-white p-2 text-primary/70 hover:border-accent hover:bg-accent hover:text-primary cursor-pointer"><Eye className="h-4 w-4" /></button></td>
                   </tr>
@@ -104,7 +114,12 @@ const SellerList = () => {
             <div className="grid gap-4 md:grid-cols-2">
               <Box icon={Store} title="Owner & store"><Row k="Owner" v={s.owner_name} /><Row k="Referral code" v={s.referral_code} mono /><Row k="Email" v={s.email} /><Row k="Phone" v={s.phone} /><Row k="Shipping" v={s.shipping_type} /></Box>
               <Box icon={MapPin} title="Pickup address"><Row k="Address" v={s.pickup_address} /><Row k="City / State" v={`${s.city || ''}, ${s.state || ''}`} /><Row k="Pincode" v={s.pincode} mono /></Box>
-              <Box icon={Building2} title="Tax identifiers"><Row k="GSTIN" v={s.gst_number} mono /><Row k="PAN" v={s.pan_number} mono /></Box>
+              <Box icon={Building2} title="Tax identifiers"><Row k="GSTIN" v={s.gst_number} mono /><Row k="PAN" v={s.pan_number} mono /><Row k="GST certificate" v={s.gst_document ? <DocLink url={s.gst_document} label="Open file" className="text-xs" /> : 'Not uploaded'} />
+                {isImage(s.gst_document) && (
+                  <a href={s.gst_document} target="_blank" rel="noopener noreferrer" className="mt-2 block overflow-hidden rounded-xl border border-primary-light bg-white">
+                    <img src={s.gst_document} alt="GST certificate" loading="lazy" className="max-h-56 w-full object-contain" />
+                  </a>
+                )}</Box>
               <Box icon={CreditCard} title="Bank settlement"><Row k="Holder" v={s.account_holder} /><Row k="Bank" v={s.bank_name} /><Row k="Account no" v={s.account_number} mono /><Row k="IFSC" v={s.ifsc_code} mono /></Box>
             </div>
           </div>

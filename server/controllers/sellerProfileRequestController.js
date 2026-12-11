@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { pool } from '../config/db.js';
+import { s3Client, BUCKET_NAME } from '../config/s3.js';
+import { PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 
 /* ------------------------------------------------------------------ *
  *  Seller profile edits go through admin approval:
@@ -14,7 +16,7 @@ import { pool } from '../config/db.js';
 const BANK_FIELDS = ['account_holder', 'bank_name', 'ifsc_code', 'account_number'];
 const EDITABLE = [
   'owner_name', 'phone', 'store_name', 'store_description', 'pickup_address',
-  'city', 'state', 'pincode', 'gst_number', 'pan_number',
+  'city', 'state', 'pincode', 'gst_number', 'gst_document', 'pan_number',
   'account_holder', 'bank_name', 'ifsc_code', 'account_number'
 ];
 const PICKUP_FIELDS = ['pickup_address', 'city', 'state', 'pincode'];
@@ -24,6 +26,31 @@ const fail = (res, error, label) => {
   const status = error.status || 500;
   if (status === 500) console.error(`${label}:`, error);
   return res.status(status).json({ success: false, message: status === 500 ? 'Something went wrong. Please try again.' : error.message });
+};
+
+/* ---------------- GST certificate (S3) ---------------- */
+const GST_DOC_PREFIX = 'sellers/gst-docs/';
+const DOC_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
+
+const uploadGstDoc = async (file, sellerId) => {
+  if (!DOC_TYPES[file.mimetype]) throw bad('The GST certificate must be a PDF, JPG or PNG file.');
+  if (!BUCKET_NAME) throw bad('File storage is not configured.', 500);
+  const key = `${GST_DOC_PREFIX}${sellerId}-${Date.now()}.${DOC_TYPES[file.mimetype]}`;
+  await s3Client.send(new PutObjectCommand({ Bucket: BUCKET_NAME, Key: key, Body: file.buffer, ContentType: file.mimetype }));
+  return `https://${BUCKET_NAME}.s3.${process.env.AWS_REGION || 'us-east-1'}.amazonaws.com/${key}`;
+};
+
+// best effort, never throws. Only ever removes files from our own GST folder.
+const deleteGstDoc = async (url) => {
+  try {
+    if (!url || !BUCKET_NAME) return;
+    const u = new URL(url);
+    const key = decodeURIComponent(u.pathname.replace(/^\/+/, ''));
+    if (!key.startsWith(GST_DOC_PREFIX) || !u.hostname.startsWith(`${BUCKET_NAME}.`)) return;
+    await s3Client.send(new DeleteObjectCommand({ Bucket: BUCKET_NAME, Key: key }));
+  } catch (err) {
+    console.warn('GST document cleanup warning:', err.message);
+  }
 };
 
 // the full account number is never sent to a browser - only the last 4 digits
@@ -146,7 +173,15 @@ export const submitProfileChange = async (req, res) => {
         previous[key] = cur[key] ?? null;
       }
     }
-    if (Object.keys(changes).length === 0) throw bad('No changes to send.');
+    // a new GST certificate counts as a change; an already-pending one is kept if this edit does not replace it
+    const pendingRow = await pool.query(
+      `SELECT changes FROM seller_profile_requests WHERE seller_id = $1 AND status = 'pending'`,
+      [sellerId]
+    );
+    const pendingDoc = pendingRow.rows[0]?.changes?.gst_document || null;
+    if (req.file && !DOC_TYPES[req.file.mimetype]) throw bad('The GST certificate must be a PDF, JPG or PNG file.');
+    if (Object.keys(changes).length === 0 && !req.file) throw bad('No changes to send.');
+    if (!req.file && pendingDoc) { changes.gst_document = pendingDoc; previous.gst_document = cur.gst_document || null; }
 
     // bank details decide where money goes -> confirm the seller's password
     if (BANK_FIELDS.some((k) => k in changes)) {
@@ -156,14 +191,29 @@ export const submitProfileChange = async (req, res) => {
       if (!ok) throw bad('Current password is incorrect.', 403);
     }
 
-    const saved = await pool.query(
-      `INSERT INTO seller_profile_requests (seller_id, changes, previous)
-       VALUES ($1, $2::jsonb, $3::jsonb)
-       ON CONFLICT (seller_id) WHERE status = 'pending'
-       DO UPDATE SET changes = EXCLUDED.changes, previous = EXCLUDED.previous, created_at = NOW()
-       RETURNING *`,
-      [sellerId, JSON.stringify(changes), JSON.stringify(previous)]
-    );
+    let uploadedUrl = null;
+    if (req.file) {
+      uploadedUrl = await uploadGstDoc(req.file, sellerId);
+      changes.gst_document = uploadedUrl;
+      previous.gst_document = cur.gst_document || null;
+    }
+
+    let saved;
+    try {
+      saved = await pool.query(
+        `INSERT INTO seller_profile_requests (seller_id, changes, previous)
+         VALUES ($1, $2::jsonb, $3::jsonb)
+         ON CONFLICT (seller_id) WHERE status = 'pending'
+         DO UPDATE SET changes = EXCLUDED.changes, previous = EXCLUDED.previous, created_at = NOW()
+         RETURNING *`,
+        [sellerId, JSON.stringify(changes), JSON.stringify(previous)]
+      );
+    } catch (dbErr) {
+      if (uploadedUrl) await deleteGstDoc(uploadedUrl); // do not leave an orphan file behind
+      throw dbErr;
+    }
+    // the replaced pending certificate is no longer needed
+    if (uploadedUrl && pendingDoc && pendingDoc !== uploadedUrl) await deleteGstDoc(pendingDoc);
 
     return res.status(201).json({
       success: true,
@@ -192,10 +242,11 @@ export const getMyProfileRequest = async (req, res) => {
 export const cancelMyProfileRequest = async (req, res) => {
   try {
     const r = await pool.query(
-      `DELETE FROM seller_profile_requests WHERE seller_id = $1 AND status = 'pending' RETURNING id`,
+      `DELETE FROM seller_profile_requests WHERE seller_id = $1 AND status = 'pending' RETURNING id, changes`,
       [req.user.id]
     );
     if (r.rowCount === 0) throw bad('There is no pending request to cancel.', 404);
+    await deleteGstDoc(r.rows[0].changes?.gst_document);
     return res.json({ success: true, message: 'Request cancelled.' });
   } catch (error) {
     return fail(res, error, 'Cancel Profile Request Error');
@@ -261,6 +312,9 @@ export const approveProfileRequest = async (req, res) => {
       if (dup.rows.length > 0) throw bad('Another account now uses this PAN number. Reject this request.', 409);
     }
 
+    const old = await client.query('SELECT gst_document FROM sellers WHERE id = $1', [row.seller_id]);
+    const oldDoc = old.rows[0]?.gst_document || null;
+
     const sets = keys.map((k, i) => `${k} = $${i + 1}`).join(', ');
     const upd = await client.query(
       `UPDATE sellers SET ${sets} WHERE id = $${keys.length + 1} RETURNING id`,
@@ -276,6 +330,8 @@ export const approveProfileRequest = async (req, res) => {
     );
 
     await client.query('COMMIT');
+
+    if (changes.gst_document && oldDoc && oldDoc !== changes.gst_document) await deleteGstDoc(oldDoc);
 
     const pickupChanged = PICKUP_FIELDS.some((k) => k in changes);
     return res.json({
@@ -306,7 +362,7 @@ export const rejectProfileRequest = async (req, res) => {
       `UPDATE seller_profile_requests
           SET status = 'rejected', admin_note = $2, reviewed_by = $3, reviewed_at = NOW(), changes = ${SCRUB_SQL}
         WHERE id = $1 AND status = 'pending'
-        RETURNING id`,
+        RETURNING id, changes`,
       [id, note, req.user?.id ?? null]
     );
     if (r.rowCount === 0) {
@@ -314,6 +370,7 @@ export const rejectProfileRequest = async (req, res) => {
       if (!exists.rows[0]) throw bad('Request not found.', 404);
       throw bad(`This request was already ${exists.rows[0].status}.`, 409);
     }
+    await deleteGstDoc(r.rows[0].changes?.gst_document); // the rejected upload is not kept
     return res.json({ success: true, message: 'Request rejected. The seller can see your reason.' });
   } catch (error) {
     return fail(res, error, 'Reject Profile Request Error');

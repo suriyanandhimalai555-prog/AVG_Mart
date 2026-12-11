@@ -44,7 +44,14 @@ router.post('/reset-password', resetPasswordWithOtp);
 // Dashboard & Profile
 router.get('/dashboard-stats', verifyToken, getSellerDashboardData);
 router.get('/profile', verifyToken, getSellerProfile);
-router.put('/profile', verifyToken, submitProfileChange); // seller edit -> goes to admin for approval
+// Optional GST certificate (PDF/JPG/PNG, max 5 MB). Plain JSON edits keep working as before.
+const gstDocUpload = (req, res, next) =>
+  upload.single('gst_document')(req, res, (err) => {
+    if (!err) return next();
+    const message = err.code === 'LIMIT_FILE_SIZE' ? 'The file is too large (max 5 MB).' : err.message || 'File upload failed.';
+    return res.status(400).json({ success: false, message });
+  });
+router.put('/profile', verifyToken, gstDocUpload, submitProfileChange); // seller edit -> goes to admin for approval
 router.get('/profile/request', verifyToken, getMyProfileRequest);
 router.delete('/profile/request', verifyToken, cancelMyProfileRequest);
 router.delete('/profile', verifyToken, deleteSellerAccount);

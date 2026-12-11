@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { UserCog, Loader2, Check, X, Store, Mail, Phone, Clock, Inbox, ArrowRight, TriangleAlert } from 'lucide-react'
+import { UserCog, Loader2, Check, X, Store, Mail, Phone, Clock, Inbox, ArrowRight, TriangleAlert, FileText, ExternalLink } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 
@@ -10,7 +10,7 @@ const LABELS = {
   owner_name: 'Owner name', phone: 'Phone', store_name: 'Store name', store_description: 'Store description',
   pickup_address: 'Pickup address', city: 'City', state: 'State', pincode: 'Pincode',
   gst_number: 'GSTIN', pan_number: 'PAN', account_holder: 'Account holder', bank_name: 'Bank',
-  ifsc_code: 'IFSC', account_number: 'Account number'
+  ifsc_code: 'IFSC', account_number: 'Account number', gst_document: 'GST certificate'
 }
 const PICKUP = ['pickup_address', 'city', 'state', 'pincode']
 const BANK = ['account_holder', 'bank_name', 'ifsc_code', 'account_number']
@@ -18,6 +18,19 @@ const TABS = [['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Re
 
 const fmtDate = (d) => new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const show = (v) => (v === null || v === undefined || v === '' ? '-' : String(v))
+// documents are shown as a link (never as a raw URL)
+const cell = (k, v) =>
+  k === 'gst_document' ? (
+    v ? (
+      <a href={v} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
+        <FileText className="h-3.5 w-3.5 shrink-0" /> View file <ExternalLink className="h-3 w-3 shrink-0 opacity-60" />
+      </a>
+    ) : (
+      'No file'
+    )
+  ) : (
+    show(v)
+  )
 
 const STATUS_STYLE = {
   pending: 'bg-amber-50 text-amber-700 ring-amber-200',
@@ -166,8 +179,8 @@ const ProfileRequests = () => {
                       {keys.map((k) => (
                         <tr key={k}>
                           <td className="px-4 py-3 text-xs font-bold text-primary/70">{LABELS[k] || k}</td>
-                          <td className="max-w-[260px] break-words px-4 py-3 text-primary/55 line-through decoration-primary/25">{show(r.previous?.[k])}</td>
-                          <td className="max-w-[300px] break-words px-4 py-3 font-bold text-primary">{show(r.changes[k])}</td>
+                          <td className="max-w-[260px] break-words px-4 py-3 text-primary/55 line-through decoration-primary/25">{cell(k, r.previous?.[k])}</td>
+                          <td className="max-w-[300px] break-words px-4 py-3 font-bold text-primary">{cell(k, r.changes[k])}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -177,8 +190,8 @@ const ProfileRequests = () => {
                   {keys.map((k) => (
                     <li key={k} className="rounded-xl bg-cream p-3 text-xs">
                       <p className="font-bold uppercase tracking-wider text-primary/50">{LABELS[k] || k}</p>
-                      <p className="mt-1 break-words text-primary/55 line-through decoration-primary/25">{show(r.previous?.[k])}</p>
-                      <p className="mt-0.5 flex items-start gap-1.5 break-words text-sm font-bold text-primary"><ArrowRight className="mt-1 h-3 w-3 shrink-0 text-accent" />{show(r.changes[k])}</p>
+                      <p className="mt-1 break-words text-primary/55 line-through decoration-primary/25">{cell(k, r.previous?.[k])}</p>
+                      <p className="mt-0.5 flex items-start gap-1.5 break-words text-sm font-bold text-primary"><ArrowRight className="mt-1 h-3 w-3 shrink-0 text-accent" />{cell(k, r.changes[k])}</p>
                     </li>
                   ))}
                 </ul>

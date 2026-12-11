@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { User, Building2, Store, MapPin, Landmark, CheckCircle2, Loader2, Gift, Copy, Check, Trash2, TriangleAlert, Pencil, Lock, Clock, XCircle, X } from 'lucide-react'
+import { User, Building2, Store, MapPin, Landmark, CheckCircle2, Loader2, Gift, Copy, Check, Trash2, TriangleAlert, Pencil, Lock, Clock, XCircle, X, FileText, Upload, ExternalLink } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import Modal from '../../components/Modal'
 
@@ -8,6 +8,20 @@ const authHeaders = (extra = {}) => ({ Authorization: `Bearer ${localStorage.get
 
 const inputCls =
   'w-full rounded-xl border border-primary-light bg-white px-3.5 py-2.5 text-sm text-primary placeholder:text-primary/40 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 disabled:cursor-not-allowed disabled:bg-cream disabled:text-primary/50'
+
+const MAX_DOC = 5 * 1024 * 1024
+const DOC_OK = ['application/pdf', 'image/jpeg', 'image/png']
+const fmtSize = (b) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
+
+// opens an uploaded document in a new tab
+const DocLink = ({ url, label = 'View certificate', className = '' }) =>
+  url ? (
+    <a href={url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 text-sm font-bold text-primary underline decoration-accent decoration-2 underline-offset-4 hover:text-accent ${className}`}>
+      <FileText className="h-4 w-4 shrink-0" /> {label} <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-60" />
+    </a>
+  ) : (
+    <span className="text-sm font-semibold text-primary/50">Not uploaded</span>
+  )
 
 const Item = ({ k, v, mono, wrap }) => (
   <div className="min-w-0">
@@ -69,7 +83,7 @@ const LABELS = {
   owner_name: 'Owner name', phone: 'Phone', store_name: 'Store name', store_description: 'Store description',
   pickup_address: 'Pickup address', city: 'City', state: 'State', pincode: 'Pincode',
   gst_number: 'GSTIN', pan_number: 'PAN', account_holder: 'Account holder', bank_name: 'Bank',
-  ifsc_code: 'IFSC', account_number: 'Account number'
+  ifsc_code: 'IFSC', account_number: 'Account number', gst_document: 'GST certificate'
 }
 const fmtDate = (d) => new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const show = (v) => (v === null || v === undefined || v === '' ? '-' : String(v))
@@ -85,6 +99,7 @@ const SellerProfile = () => {
   const [request, setRequest] = useState(null)       // latest change request (pending / rejected / approved)
   const [dismissedId, setDismissedId] = useState(null)
   const [cancelling, setCancelling] = useState(false)
+  const [gstFile, setGstFile] = useState(null)         // new GST certificate picked in the edit form
 
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [confirmText, setConfirmText] = useState('')
@@ -136,6 +151,7 @@ const SellerProfile = () => {
     // start from the live profile, plus whatever is already waiting for approval
     const { account_number: _skip, ...waiting } = pending?.changes || {}
     setForm(toForm({ ...seller, ...waiting }))
+    setGstFile(null)
     setEditOpen(true)
   }
 
@@ -190,6 +206,15 @@ const SellerProfile = () => {
     return e
   }, [form, bankChanged])
 
+  const pickGstFile = (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = '' // lets the same file be picked again
+    if (!f) return
+    if (!DOC_OK.includes(f.type)) return toast.error('Please choose a PDF, JPG or PNG file.')
+    if (f.size > MAX_DOC) return toast.error('The file is too large (max 5 MB).')
+    setGstFile(f)
+  }
+
   const save = async () => {
     const first = Object.values(errors)[0]
     if (first) return toast.error(first)
@@ -204,7 +229,7 @@ const SellerProfile = () => {
     if (form.account_number.trim()) payload.account_number = form.account_number.trim()
     if (bankChanged) payload.current_password = form.current_password
 
-    if (Object.keys(payload).filter((k) => k !== 'current_password').length === 0) {
+    if (Object.keys(payload).filter((k) => k !== 'current_password').length === 0 && !gstFile) {
       toast('Nothing was changed.', { icon: 'ℹ️' })
       return setEditOpen(false)
     }
@@ -212,11 +237,21 @@ const SellerProfile = () => {
     setSaving(true)
     const t = toast.loading('Sending for approval...')
     try {
-      const res = await fetch(API, { method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) })
+      let res
+      if (gstFile) {
+        // a file goes as multipart; the browser sets the Content-Type (with boundary) itself
+        const fd = new FormData()
+        Object.entries(payload).forEach(([k, v]) => fd.append(k, v))
+        fd.append('gst_document', gstFile)
+        res = await fetch(API, { method: 'PUT', headers: authHeaders(), body: fd })
+      } else {
+        res = await fetch(API, { method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) })
+      }
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.message || 'Could not save your profile.')
       // nothing changes on the live profile until an admin approves it
       setRequest(data.request)
+      setGstFile(null)
       setDismissedId(null)
       toast.success(data.message || 'Sent to admin for approval.', { id: t, duration: 5000 })
       setEditOpen(false)
@@ -302,8 +337,17 @@ const SellerProfile = () => {
             {Object.keys(pending.changes).map((k) => (
               <li key={k} className="min-w-0 rounded-xl bg-white/80 px-3 py-2 text-xs">
                 <p className="font-bold uppercase tracking-wider text-primary/50">{LABELS[k] || k}</p>
-                <p className="mt-0.5 break-words text-primary/60 line-through decoration-primary/30">{show(pending.previous?.[k])}</p>
-                <p className="break-words font-bold text-primary">{show(pending.changes[k])}</p>
+                {k === 'gst_document' ? (
+                  <div className="mt-1 flex flex-col gap-1">
+                    {pending.previous?.[k] ? <DocLink url={pending.previous[k]} label="Current file" className="!text-xs !font-semibold" /> : <span className="text-primary/60">No file before</span>}
+                    <DocLink url={pending.changes[k]} label="New file" className="!text-xs" />
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-0.5 break-words text-primary/60 line-through decoration-primary/30">{show(pending.previous?.[k])}</p>
+                    <p className="break-words font-bold text-primary">{show(pending.changes[k])}</p>
+                  </>
+                )}
               </li>
             ))}
           </ul>
@@ -348,6 +392,15 @@ const SellerProfile = () => {
 
         <Card icon={Building2} title="Tax & verification" onEdit={openEdit}>
           <div className="grid gap-4 sm:grid-cols-2"><Item k="GSTIN" v={seller.gst_number} mono /><Item k="PAN" v={seller.pan_number || 'N/A'} mono /></div>
+          <div className="min-w-0 border-t border-primary-light pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary/45">GST certificate</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <DocLink url={seller.gst_document} />
+              {pending?.changes?.gst_document && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800"><Clock className="h-3 w-3" /> New file awaiting approval</span>
+              )}
+            </div>
+          </div>
         </Card>
 
         <Card icon={MapPin} title="Shipping & pickup location" onEdit={openEdit}>
@@ -425,6 +478,22 @@ const SellerProfile = () => {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="GSTIN" error={E.gst_number} hint="Optional"><input className={`${inputCls} font-mono uppercase tracking-wider`} value={form.gst_number} onChange={set('gst_number', upper(15))} placeholder="29ABCDE1234F1Z5" /></Field>
                 <Field label="PAN *" error={E.pan_number}><input className={`${inputCls} font-mono uppercase tracking-wider`} value={form.pan_number} onChange={set('pan_number', upper(10))} placeholder="ABCDE1234F" /></Field>
+              </div>
+
+              <div>
+                <p className="mb-1.5 text-xs font-bold text-primary">GST certificate <span className="font-medium text-primary/40">(PDF, JPG or PNG, max 5 MB)</span></p>
+                <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-primary/20 bg-white px-3.5 py-3 transition hover:border-accent hover:bg-accent/5">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary-light text-primary">{gstFile ? <FileText className="h-5 w-5" /> : <Upload className="h-5 w-5" />}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-primary">{gstFile ? gstFile.name : seller.gst_document || pending?.changes?.gst_document ? 'Upload a new certificate' : 'Upload your certificate'}</span>
+                    <span className="block text-[11px] text-primary/50">{gstFile ? `${fmtSize(gstFile.size)} - will be checked by admin` : 'Tap to choose a file'}</span>
+                  </span>
+                  <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" onChange={pickGstFile} />
+                </label>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  {seller.gst_document ? <DocLink url={seller.gst_document} label="View current file" className="!text-xs" /> : <span />}
+                  {gstFile && <button type="button" onClick={() => setGstFile(null)} className="text-xs font-bold text-red-600 hover:underline cursor-pointer">Remove selected file</button>}
+                </div>
               </div>
             </fieldset>
 
