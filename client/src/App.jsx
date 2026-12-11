@@ -73,6 +73,7 @@ import ShippingPolicy from './pages/ShippingPolicy'
 import SellOnAvgMart from "./pages/SellOnAvgMart";
 import ForgotPassword from './pages/ForgotPassword'
 import ShippingChecker from './pages/admin/ShippingChecker'
+import Categories from './pages/Categories'
 
 const App = () => {
   return (
@@ -86,6 +87,7 @@ const App = () => {
 
         {/* --- THE MASTER DYNAMIC CATEGORY ROUTE --- */}
         <Route path="/products/:categoryName" element={<CategoryViewPage />} />
+        <Route path="/categories" element={<Categories />} />
 
         <Route path="/product/:id" element={<ProductDetailView />} />
         <Route path="/about" element={<About />} />

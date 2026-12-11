@@ -407,12 +407,12 @@ const Navbar = () => {
 
                     {/* CATEGORIES */}
                     <button
-                        onClick={() => navigate('/allproducts')}
-                        className={`flex flex-col items-center justify-center py-1 gap-1 transition-colors ${location.pathname.startsWith('/products') || location.pathname === '/allproducts' ? 'text-gray-900 font-extrabold' : 'text-gray-400 font-medium'
+                        onClick={() => navigate('/categories')}
+                        className={`flex flex-col items-center justify-center py-1 gap-1 transition-colors ${location.pathname === '/categories' || location.pathname.startsWith('/products') ? 'text-gray-900 font-extrabold' : 'text-gray-400 font-medium'
                             }`}
                     >
-                        <div className={`p-1 rounded-xl ${location.pathname.startsWith('/products') || location.pathname === '/allproducts' ? 'bg-gray-100' : ''}`}>
-                            <Grid className="w-5 h-5" style={{ color: location.pathname.startsWith('/products') || location.pathname === '/allproducts' ? 'var(--color-primary)' : 'currentColor' }} />
+                        <div className={`p-1 rounded-xl ${location.pathname === '/categories' || location.pathname.startsWith('/products') ? 'bg-gray-100' : ''}`}>
+                            <Grid className="w-5 h-5" style={{ color: location.pathname === '/categories' || location.pathname.startsWith('/products') ? 'var(--color-primary)' : 'currentColor' }} />
                         </div>
                         <span className="text-[10px] leading-none">Categories</span>
                     </button>

@@ -73,7 +73,7 @@ const CategoryShowcase = () => {
     <section className="mx-auto max-w-7xl px-4 py-5 md:px-8">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-lg font-black font-semibold text-gray-900 md:text-2xl">Shop by Category</h2>
-        <button onClick={() => navigate('/allproducts')} className="inline-flex cursor-pointer items-center text-xs font-bold text-primary md:text-sm">See All <ChevronRight className="h-4 w-4" /></button>
+        <button onClick={() => navigate('/categories')} className="inline-flex cursor-pointer items-center text-xs font-bold text-primary md:text-sm">See All <ChevronRight className="h-4 w-4" /></button>
       </div>
       <div className="relative">
         {edge.left && <button onClick={() => scroll(-1)} aria-label="Previous categories" className={`${arrow} -left-4`}><ChevronLeft className="h-5 w-5" /></button>}
